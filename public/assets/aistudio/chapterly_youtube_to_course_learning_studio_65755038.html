@@ -1,0 +1,3494 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classroom-light" data-accent="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Chapterly — YouTube-to-Course Learning Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            yt: {
+              red: '#FF0033',
+              redHover: '#D9002B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS: 4 THEMES + 4 ACCENT SWATCHES
+    ============================================================ */
+    :root {
+      --bg-app: #F8F9FA;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F3F4;
+      --border-subtle: #E2E8F0;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+
+      --accent: #1A73E8;
+      --accent-hover: #1557B0;
+      --accent-soft: rgba(26, 115, 232, 0.12);
+
+      --ambient-a: rgba(26, 115, 232, 0.22);
+      --ambient-b: rgba(255, 0, 51, 0.16);
+      --ambient-c: rgba(138, 180, 248, 0.18);
+    }
+
+    html[data-theme="classroom-light"] {
+      --bg-app: #F8F9FA;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F3F4;
+      --border-subtle: #E5E7EB;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+    }
+
+    html[data-theme="youtube-dark"] {
+      --bg-app: #0F0F0F;
+      --bg-card: #181818;
+      --bg-elevated: #242424;
+      --border-subtle: #2D2D2D;
+      --text-primary: #F1F1F1;
+      --text-secondary: #AAAAAA;
+    }
+
+    html[data-theme="warm-paper"] {
+      --bg-app: #FBF7F0;
+      --bg-card: #FFFDF9;
+      --bg-elevated: #F3ECE0;
+      --border-subtle: #E6DCCB;
+      --text-primary: #2C2520;
+      --text-secondary: #75675A;
+    }
+
+    html[data-theme="midnight-oled"] {
+      --bg-app: #000000;
+      --bg-card: #0A0A0A;
+      --bg-elevated: #161618;
+      --border-subtle: #27272A;
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+    }
+
+    /* Accent Swatches */
+    html[data-accent="blue"] {
+      --accent: #1A73E8;
+      --accent-hover: #1557B0;
+      --accent-soft: rgba(26, 115, 232, 0.14);
+      --ambient-a: rgba(26, 115, 232, 0.24);
+    }
+    html[data-accent="emerald"] {
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --ambient-a: rgba(16, 185, 129, 0.24);
+    }
+    html[data-accent="violet"] {
+      --accent: #7C3AED;
+      --accent-hover: #6D28D9;
+      --accent-soft: rgba(124, 58, 237, 0.15);
+      --ambient-a: rgba(124, 58, 237, 0.24);
+    }
+    html[data-accent="coral"] {
+      --accent: #E11D48;
+      --accent-hover: #BE123C;
+      --accent-soft: rgba(244, 63, 94, 0.15);
+      --ambient-a: rgba(244, 63, 94, 0.24);
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Semantic surface utilities */
+    .surface-app { background-color: var(--bg-app); }
+    .surface-card { background-color: var(--bg-card); border-color: var(--border-subtle); }
+    .surface-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .border-theme { border-color: var(--border-subtle); }
+    .text-muted { color: var(--text-secondary); }
+
+    .bg-accent { background-color: var(--accent); color: #FFFFFF; }
+    .bg-accent:hover { background-color: var(--accent-hover); }
+    .bg-accent-soft { background-color: var(--accent-soft); color: var(--accent); }
+    .text-accent { color: var(--accent); }
+    .border-accent { border-color: var(--accent); }
+    .ring-accent:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128, 134, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(128, 134, 139, 0.55); }
+
+    /* YouTube Ambient Glow */
+    .ambient-glow {
+      position: absolute;
+      inset: -24px;
+      z-index: 0;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 20% 25%, var(--ambient-a), transparent 55%),
+        radial-gradient(circle at 80% 35%, var(--ambient-b), transparent 55%),
+        radial-gradient(circle at 50% 85%, var(--ambient-c), transparent 60%);
+      filter: blur(42px);
+      opacity: 0;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+    body.ambient-on .ambient-glow {
+      opacity: 0.9;
+      animation: ambientBreathe 14s ease-in-out infinite alternate;
+    }
+    body.focus-mode.ambient-on .ambient-glow {
+      opacity: 1;
+      inset: -38px;
+      filter: blur(56px);
+    }
+    @keyframes ambientBreathe {
+      0% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1.01); opacity: 0.85; }
+    }
+
+    .player-aspect {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0B0D11;
+    }
+    .player-aspect > iframe,
+    .player-aspect > #yt-player-mount,
+    .player-aspect > .player-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-item { animation: toastIn 0.2s ease-out forwards; }
+
+    /* Focus mode hides main sidebar */
+    body.focus-mode #app-sidebar { display: none !important; }
+    body.focus-mode #sidebar-mobile-backdrop { display: none !important; }
+
+    /* Sticky mobile player */
+    @media (max-width: 1023px) {
+      .mobile-sticky-player {
+        position: sticky;
+        top: 64px;
+        z-index: 25;
+        background-color: var(--bg-app);
+        padding-bottom: 8px;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex ambient-on">
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div id="sidebar-mobile-backdrop" class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden lg:hidden"></div>
+
+  <!-- MAIN NAVIGATION SIDEBAR (Google Classroom Style) -->
+  <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen w-64 flex-shrink-0 surface-card border-r flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="flex flex-col min-h-0 flex-1">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-theme flex-shrink-0">
+        <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 text-left group">
+          <div class="w-9 h-8 rounded-xl bg-accent flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+            <i data-lucide="book-open-check" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="font-extrabold text-base tracking-tight leading-none">Chapter<span class="text-accent">ly</span></div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-muted mt-0.5">Learning Studio</div>
+          </div>
+        </button>
+        <button id="btn-close-mobile-nav" type="button" class="lg:hidden p-1.5 rounded-full hover:opacity-80 text-muted">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Primary Create CTA -->
+      <div class="p-3.5">
+        <button id="btn-sidebar-create" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-accent text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Create Course</span>
+        </button>
+      </div>
+
+      <!-- Main Navigation -->
+      <nav class="flex-1 overflow-y-auto px-3 space-y-1" aria-label="Main Navigation">
+        <button data-nav="dashboard" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></span>
+        </button>
+        <button data-nav="courses" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="library" class="w-4 h-4"></i><span>My Courses</span></span>
+          <span id="nav-badge-all" class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-elevated text-muted">2</span>
+        </button>
+        <button data-nav="create" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="sparkles" class="w-4 h-4"></i><span>Create Course</span></span>
+        </button>
+        <button data-nav="in-progress" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="clock" class="w-4 h-4"></i><span>In Progress</span></span>
+          <span id="nav-badge-progress" class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-elevated text-muted">0</span>
+        </button>
+        <button data-nav="completed" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Completed</span></span>
+          <span id="nav-badge-completed" class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-elevated text-muted">0</span>
+        </button>
+        <button data-nav="notes" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="notebook-pen" class="w-4 h-4"></i><span>Notes Hub</span></span>
+          <span id="nav-badge-notes" class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-elevated text-muted">0</span>
+        </button>
+        <button data-nav="settings" type="button" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition">
+          <span class="flex items-center gap-3"><i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span></span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Cloud Sync Status & Account Footer -->
+    <div class="p-3.5 border-t border-theme flex flex-col gap-2.5">
+      <div class="flex items-center justify-between px-2 py-1 rounded-xl surface-elevated text-[11px]">
+        <span class="flex items-center gap-1.5 font-medium">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="sync-status-text">Local Guest Mode</span>
+        </span>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-sidebar-auth" type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:opacity-85 transition">
+          <div id="profile-avatar" class="w-9 h-9 rounded-full bg-accent-soft font-bold text-xs flex items-center justify-center flex-shrink-0 overflow-hidden">G</div>
+          <div class="min-w-0">
+            <div id="profile-name-sidebar" class="text-xs font-bold truncate">Guest Learner</div>
+            <div id="profile-sub-sidebar" class="text-[11px] text-muted truncate">Sign in to sync</div>
+          </div>
+        </button>
+        <button id="btn-signout-sidebar" type="button" title="Sign Out" class="hidden p-2 rounded-full surface-elevated text-muted hover:text-red-500 transition flex-shrink-0">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT SHELL -->
+  <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-30 h-16 surface-card/90 backdrop-blur-sm border-b border-theme px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-open-mobile-nav" type="button" title="Menu" class="lg:hidden p-2 rounded-full surface-elevated">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <button id="btn-back-from-learn" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full surface-elevated text-xs font-semibold transition flex-shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Courses</span>
+        </button>
+        <h1 id="topbar-title" class="font-bold text-base sm:text-lg tracking-tight truncate">Learning Dashboard</h1>
+      </div>
+
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <!-- Focus Mode Toggle (Learn View) -->
+        <button id="btn-focus-mode" type="button" class="hidden items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-theme transition">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+          <span id="btn-focus-label">Focus Mode</span>
+        </button>
+
+        <!-- Quick Theme Switcher Dropdown -->
+        <div class="relative">
+          <button id="btn-theme-menu" type="button" title="Switch Theme" class="p-2 rounded-full surface-elevated hover:opacity-85 transition flex items-center gap-1.5">
+            <i data-lucide="palette" class="w-4 h-4 text-accent"></i>
+          </button>
+          <div id="theme-dropdown" class="hidden absolute right-0 mt-2 w-56 rounded-2xl surface-card border border-theme shadow-xl p-3 z-50">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-2 px-1">Theme</div>
+            <div class="grid grid-cols-1 gap-1 mb-3">
+              <button data-set-theme="classroom-light" type="button" class="theme-opt w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between hover:opacity-90">
+                <span>Classroom Light</span><span class="w-3.5 h-3.5 rounded-full bg-[#F8F9FA] border border-zinc-300"></span>
+              </button>
+              <button data-set-theme="youtube-dark" type="button" class="theme-opt w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between hover:opacity-90">
+                <span>YouTube Dark</span><span class="w-3.5 h-3.5 rounded-full bg-[#181818] border border-zinc-600"></span>
+              </button>
+              <button data-set-theme="warm-paper" type="button" class="theme-opt w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between hover:opacity-90">
+                <span>Warm Paper</span><span class="w-3.5 h-3.5 rounded-full bg-[#FBF7F0] border border-amber-300"></span>
+              </button>
+              <button data-set-theme="midnight-oled" type="button" class="theme-opt w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between hover:opacity-90">
+                <span>Midnight OLED</span><span class="w-3.5 h-3.5 rounded-full bg-black border border-zinc-700"></span>
+              </button>
+            </div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-2 px-1">Accent</div>
+            <div class="flex items-center gap-2 px-1">
+              <button data-set-accent="blue" type="button" title="Google Blue" class="accent-opt w-6 h-6 rounded-full bg-[#1A73E8] ring-offset-2 transition"></button>
+              <button data-set-accent="emerald" type="button" title="Emerald" class="accent-opt w-6 h-6 rounded-full bg-[#059669] ring-offset-2 transition"></button>
+              <button data-set-accent="violet" type="button" title="Violet" class="accent-opt w-6 h-6 rounded-full bg-[#7C3AED] ring-offset-2 transition"></button>
+              <button data-set-accent="coral" type="button" title="Coral" class="accent-opt w-6 h-6 rounded-full bg-[#E11D48] ring-offset-2 transition"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notification Bell (Pending Courses & Reminders) -->
+        <div class="relative">
+          <button id="btn-notif-bell" type="button" title="Pending Reminders" class="relative p-2 rounded-full surface-elevated hover:opacity-85 transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-yt-red"></span>
+          </button>
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 rounded-2xl surface-card border border-theme shadow-xl p-3.5 z-50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold">Study Reminders</span>
+              <button id="btn-enable-browser-notif" type="button" class="text-[11px] font-semibold text-accent hover:underline">Enable Alerts</button>
+            </div>
+            <div id="notif-list" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Auth / Sign-In Button -->
+        <button id="btn-topbar-auth" type="button" class="px-3.5 py-1.5 rounded-full surface-elevated border border-theme text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+          <i data-lucide="user-circle" class="w-4 h-4 text-accent"></i>
+          <span id="topbar-auth-label" class="hidden sm:inline">Sign In</span>
+        </button>
+
+        <!-- Resume Study -->
+        <button id="btn-resume-top" type="button" class="px-3.5 py-1.5 rounded-full bg-yt-red hover:bg-yt-redHover text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+          <span class="hidden sm:inline">Resume</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==========================================================
+         VIEW 1: LEARNING DASHBOARD
+    =========================================================== -->
+    <main id="view-dashboard" class="app-view flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+      <!-- Guest Mode Banner (Hidden when signed in) -->
+      <div id="guest-sync-banner" class="rounded-2xl bg-accent-soft border border-accent/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+          <i data-lucide="cloud-off" class="w-4 h-4 flex-shrink-0"></i>
+          <span>You are in <strong>Guest Mode</strong>. Sign in with Google or Email to sync your courses, streaks, and notes across devices.</span>
+        </div>
+        <button id="btn-banner-signin" type="button" class="px-4 py-1.5 rounded-full bg-accent text-xs font-semibold whitespace-nowrap self-start sm:self-auto">Sign In / Sync</button>
+      </div>
+
+      <!-- Google Classroom-Style "Pending & Due Today" Strip -->
+      <section class="rounded-3xl surface-card border p-5 shadow-sm flex flex-col gap-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-accent-soft text-[11px] font-bold">To-Do &amp; Daily Goal</span>
+              <span id="dash-today-date" class="text-xs text-muted font-medium"></span>
+            </div>
+            <h2 class="text-lg font-bold mt-1">Pending Courses &amp; Today's Study Target</h2>
+          </div>
+          <div class="flex items-center gap-3 min-w-[220px]">
+            <div class="flex-1">
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>Daily Goal</span>
+                <span id="dash-goal-text" class="text-accent">0 / 30 min</span>
+              </div>
+              <div class="w-full h-2 rounded-full surface-elevated overflow-hidden">
+                <div id="dash-goal-bar" class="h-full bg-accent rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="dash-pending-strip" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- Quick YouTube URL Hero Bar -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="max-w-xl">
+          <h2 class="text-xl font-bold tracking-tight">Turn any YouTube video into a structured course</h2>
+          <p class="text-xs sm:text-sm text-muted mt-1">Paste a public YouTube URL to auto-generate logical modules, lessons, objectives, and trackable progress.</p>
+        </div>
+        <form id="dash-quick-convert-form" class="flex flex-col sm:flex-row gap-2 w-full md:w-auto md:min-w-[380px]">
+          <input id="dash-quick-url" type="text" placeholder="Paste YouTube URL (youtube.com/watch?v=...)" class="flex-1 px-4 py-2.5 rounded-full surface-elevated border text-sm ring-accent" />
+          <button type="submit" class="px-5 py-2.5 rounded-full bg-accent text-sm font-semibold whitespace-nowrap transition shadow-sm">Convert Video</button>
+        </form>
+      </section>
+
+      <!-- KPI Metric Cards -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">Total Courses</div>
+          <div id="kpi-total-courses" class="text-2xl font-bold mt-1">2</div>
+        </div>
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">In Progress</div>
+          <div id="kpi-in-progress" class="text-2xl font-bold mt-1 text-accent">0</div>
+        </div>
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">Completed</div>
+          <div id="kpi-completed" class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">0</div>
+        </div>
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">Active Study</div>
+          <div id="kpi-hours" class="text-2xl font-bold mt-1">0.0h</div>
+        </div>
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">Study Streak</div>
+          <div id="kpi-streak" class="text-2xl font-bold mt-1 text-amber-500">1d</div>
+        </div>
+        <div class="rounded-2xl surface-card border p-4 shadow-sm">
+          <div class="text-xs font-medium text-muted">Overall Progress</div>
+          <div id="kpi-overall-pct" class="text-2xl font-bold mt-1">0%</div>
+        </div>
+      </section>
+
+      <!-- Chart + Recently Accessed -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 rounded-3xl surface-card border p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-bold text-sm">Course Completion Overview</h3>
+              <p class="text-xs text-muted">Percentage of lessons completed per course</p>
+            </div>
+            <span id="dash-lessons-ratio" class="text-xs font-semibold px-2.5 py-1 rounded-full surface-elevated">0 / 42</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="dashboard-progress-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 rounded-3xl surface-card border p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-bold text-sm">Recently Accessed Courses</h3>
+              <p class="text-xs text-muted">Pick up right where you left off</p>
+            </div>
+            <button id="btn-dash-view-all" type="button" class="text-xs font-semibold text-accent hover:underline">View all</button>
+          </div>
+          <div id="dash-recent-courses" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==========================================================
+         VIEW 2: COURSES CATALOG
+    =========================================================== -->
+    <main id="view-courses" class="app-view hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="catalog-search" type="text" placeholder="Search courses by title or channel…" class="w-full pl-10 pr-4 py-2 rounded-full surface-card border text-sm ring-accent" />
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="catalog-sort" aria-label="Sort Courses" class="px-3.5 py-2 rounded-full surface-card border text-xs font-semibold cursor-pointer">
+            <option value="recent">Sort: Recently Accessed</option>
+            <option value="progress">Sort: Highest Progress</option>
+            <option value="title">Sort: Title (A–Z)</option>
+          </select>
+          <button id="btn-catalog-new" type="button" class="px-4 py-2 rounded-full bg-accent text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>New Course</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </main>
+
+    <!-- ==========================================================
+         VIEW 3: CREATE COURSE STUDIO (AI + Smart Chapters + Transcript)
+    =========================================================== -->
+    <main id="view-create" class="app-view hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+      <!-- Step 1: Video URL & Goals -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-lg font-bold">1. Paste a Public YouTube URL &amp; Set Goal</h2>
+            <p class="text-xs text-muted">Auto-fetches video title, channel, and thumbnail via noembed.com.</p>
+          </div>
+          <span id="conv-fetch-badge" class="text-xs font-medium text-muted"></span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="conv-url" type="text" placeholder="https://www.youtube.com/watch?v=rfscVS0vtbw or youtu.be/..." class="flex-1 px-4 py-2.5 rounded-2xl surface-elevated border text-sm ring-accent" />
+          <button id="btn-fetch-meta" type="button" class="px-5 py-2.5 rounded-2xl bg-accent text-sm font-semibold transition flex items-center justify-center gap-2 flex-shrink-0">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span>Fetch Info</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
+          <div class="md:col-span-4">
+            <div class="aspect-video rounded-2xl overflow-hidden bg-zinc-900 border border-theme flex items-center justify-center relative">
+              <img id="conv-thumb-img" src="" alt="YouTube thumbnail" onerror="this.classList.add('hidden');document.getElementById('conv-thumb-placeholder').classList.remove('hidden')" class="w-full h-full object-cover hidden" />
+              <div id="conv-thumb-placeholder" class="text-center p-4 text-zinc-400">
+                <i data-lucide="youtube" class="w-8 h-8 mx-auto mb-1 opacity-75"></i>
+                <div class="text-xs">Video Preview</div>
+              </div>
+            </div>
+          </div>
+          <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="conv-title" class="block text-xs font-semibold text-muted mb-1">Course Title *</label>
+              <input id="conv-title" type="text" placeholder="e.g. Complete Python Programming" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+            </div>
+            <div>
+              <label for="conv-channel" class="block text-xs font-semibold text-muted mb-1">Channel / Instructor</label>
+              <input id="conv-channel" type="text" placeholder="e.g. freeCodeCamp.org" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+            </div>
+            <div>
+              <label for="conv-total-dur" class="block text-xs font-semibold text-muted mb-1">Total Duration (HH:MM:SS or mins)</label>
+              <input id="conv-total-dur" type="text" placeholder="e.g. 2:00:00 or 120" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm font-mono ring-accent" />
+            </div>
+            <div>
+              <label for="conv-due-date" class="block text-xs font-semibold text-muted mb-1">Target Completion Date (Optional)</label>
+              <input id="conv-due-date" type="date" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+            </div>
+            <div>
+              <label for="conv-daily-goal" class="block text-xs font-semibold text-muted mb-1">Course Pace Note (Optional)</label>
+              <input id="conv-daily-goal" type="text" placeholder="e.g. 30 mins/day or 2 lessons/day" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Auto-Module Generation -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <div>
+          <h2 class="text-lg font-bold">2. Generate Structured Modules &amp; Lessons</h2>
+          <p class="text-xs text-muted">Use AI Auto-Module Generation for logical module names and objectives, or use the Smart Chapters Parser.</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button data-conv-tab="ai" type="button" class="conv-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI Auto-Module Generator</span>
+          </button>
+          <button data-conv-tab="chapters" type="button" class="conv-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition">Smart Chapters Parser</button>
+          <button data-conv-tab="transcript" type="button" class="conv-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition">Transcript Analyzer</button>
+          <button data-conv-tab="manual" type="button" class="conv-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition">Manual Builder</button>
+        </div>
+
+        <!-- Tab A: AI Auto-Module Generator -->
+        <div id="conv-panel-ai" class="flex flex-col gap-3">
+          <p class="text-xs text-muted">Paste the YouTube description, chapters, or transcript below (or leave blank to generate a structured syllabus from the video title &amp; duration). Real pasted timestamps are strictly preserved.</p>
+          <textarea id="conv-ai-input" rows="5" placeholder="Paste YouTube chapters, description, or transcript here (optional)…" class="w-full p-3.5 rounded-2xl surface-elevated border text-xs font-mono ring-accent"></textarea>
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span id="ai-gen-status" class="text-xs font-medium text-accent"></span>
+            <button id="btn-ai-generate" type="button" class="px-5 py-2 rounded-full bg-accent text-xs font-semibold transition flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Generate Smart Modules with AI</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab B: Smart Chapters Parser (Deterministic) -->
+        <div id="conv-panel-chapters" class="hidden flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs text-muted">Automatically groups timestamps into logically named modules (Setup, Basics, Logic, Functions/OOP, Projects).</span>
+            <button id="btn-load-sample-chapters" type="button" class="text-xs font-semibold text-accent hover:underline">Insert Example</button>
+          </div>
+          <textarea id="conv-chapters-input" rows="5" placeholder="0:00 Introduction & Setup&#10;12:00 Variables and Data Types&#10;27:00 Conditional Statements&#10;45:00 Loops and Iterations&#10;1:05:00 Functions & Classes&#10;1:27:00 Practical Project" class="w-full p-3.5 rounded-2xl surface-elevated border text-xs font-mono ring-accent"></textarea>
+          <div class="flex justify-end">
+            <button id="btn-parse-chapters" type="button" class="px-4 py-2 rounded-full bg-accent text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              <span>Parse &amp; Auto-Group Modules</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab C: Transcript Analyzer -->
+        <div id="conv-panel-transcript" class="hidden flex flex-col gap-3">
+          <textarea id="conv-transcript-input" rows="5" placeholder="0:00 Welcome to this course...&#10;0:45 First, let's understand variables..." class="w-full p-3.5 rounded-2xl surface-elevated border text-xs font-mono ring-accent"></textarea>
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <label class="text-xs text-muted flex items-center gap-2">
+              <span>Target sections:</span>
+              <input id="conv-target-sections" type="number" min="2" max="25" value="6" class="w-14 px-2 py-1 rounded-lg surface-elevated border text-center font-semibold text-xs" />
+            </label>
+            <button id="btn-analyze-transcript" type="button" class="px-4 py-2 rounded-full bg-accent text-xs font-semibold transition">Analyze Transcript</button>
+          </div>
+        </div>
+
+        <!-- Tab D: Manual Builder -->
+        <div id="conv-panel-manual" class="hidden flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input id="man-module" type="text" placeholder="Module Name" value="Module 1: Foundations" class="sm:col-span-3 px-3 py-2 rounded-xl surface-elevated border text-xs" />
+            <input id="man-time" type="text" placeholder="0:00" class="sm:col-span-2 px-3 py-2 rounded-xl surface-elevated border text-xs font-mono" />
+            <input id="man-title" type="text" placeholder="Lesson title *" class="sm:col-span-3 px-3 py-2 rounded-xl surface-elevated border text-xs" />
+            <input id="man-desc" type="text" placeholder="Short description" class="sm:col-span-2 px-3 py-2 rounded-xl surface-elevated border text-xs" />
+            <button id="btn-man-add" type="button" class="sm:col-span-2 py-2 rounded-xl bg-accent text-xs font-semibold">Add Lesson</button>
+          </div>
+        </div>
+
+        <!-- Interactive Outline Editor -->
+        <div class="border-t border-theme pt-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="text-sm font-bold">Course Outline Preview (<span id="draft-count">0</span> lessons)</h3>
+              <p class="text-xs text-muted">Edit module names, titles, timestamps, reorder, merge, split, or clear before saving.</p>
+            </div>
+            <button id="btn-draft-clear" type="button" class="px-3 py-1.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold transition">Clear</button>
+          </div>
+
+          <div id="draft-lessons-table" class="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1"></div>
+
+          <div class="flex items-center justify-between flex-wrap gap-3 pt-2">
+            <span id="conv-error-msg" class="text-xs font-semibold text-red-600 dark:text-red-400"></span>
+            <button id="btn-save-new-course" type="button" class="px-6 py-2.5 rounded-full bg-accent text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Create &amp; Start Course</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==========================================================
+         VIEW 4: LEARNING WORKSPACE (Mobile Sticky Player + Desktop 2-Col)
+    =========================================================== -->
+    <main id="view-learn" class="app-view hidden flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- PRIMARY COLUMN -->
+      <section id="learn-primary-col" class="lg:col-span-8 flex flex-col gap-4 min-w-0">
+
+        <!-- Focus Mode Study Dock -->
+        <div id="focus-dock" class="hidden rounded-2xl border surface-card/95 backdrop-blur-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-muted">Study Timer</span>
+            </div>
+            <div id="pomo-display" class="font-mono text-lg font-bold tabular-nums">25:00</div>
+            <div class="flex items-center gap-1">
+              <button id="pomo-start-btn" type="button" class="px-3 py-1 rounded-full bg-accent text-xs font-semibold transition">Start</button>
+              <button id="pomo-reset-btn" type="button" class="px-2.5 py-1 rounded-full surface-elevated text-xs font-medium transition">Reset</button>
+            </div>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button data-pomo-min="25" type="button" class="pomo-preset px-2 py-0.5 rounded-full surface-elevated font-medium">25m</button>
+              <button data-pomo-min="50" type="button" class="pomo-preset px-2 py-0.5 rounded-full surface-elevated font-medium">50m</button>
+              <button data-pomo-min="5" type="button" class="pomo-preset px-2 py-0.5 rounded-full surface-elevated font-medium">5m Break</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 surface-elevated px-3 py-1 rounded-full">
+              <i data-lucide="headphones" class="w-3.5 h-3.5 text-accent"></i>
+              <select id="soundscape-select" aria-label="Ambient Soundscape" class="bg-transparent text-xs font-medium focus:outline-none cursor-pointer">
+                <option value="off">Sound: Off</option>
+                <option value="rain">Soft Rain</option>
+                <option value="brown">Deep Focus Noise</option>
+                <option value="drone">Warm Lo-Fi Hum</option>
+              </select>
+              <input id="soundscape-vol" type="range" min="0" max="100" value="25" aria-label="Sound Volume" class="w-14 cursor-pointer" />
+            </div>
+            <button id="btn-focus-toggle-curriculum" type="button" class="hidden lg:flex px-3 py-1.5 rounded-full border border-theme surface-elevated text-xs font-semibold items-center gap-1.5 transition">
+              <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+              <span>Curriculum</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sticky Mobile Video Wrapper -->
+        <div class="mobile-sticky-player relative flex flex-col gap-2">
+          <div class="ambient-glow" aria-hidden="true"></div>
+          <div class="relative z-10 player-aspect shadow-xl ring-1 ring-black/10 dark:ring-white/10">
+            <div id="yt-player-mount"></div>
+            <!-- Companion Study Mode Overlay -->
+            <div id="companion-player-overlay" class="player-fallback hidden flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-zinc-950 to-blue-950 text-white p-4 text-center overflow-hidden">
+              <img id="companion-bg-thumb" src="" alt="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none" />
+              <div class="relative z-10 flex flex-col items-center justify-center gap-2 max-w-md w-full">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-sm text-[11px] font-semibold text-blue-200 border border-white/15">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>Companion Study Mode</span>
+                </div>
+                <div id="companion-time-big" class="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none">0:00</div>
+                <div class="flex items-center justify-center gap-2 mt-1">
+                  <a id="companion-open-yt-btn" href="https://www.youtube.com/watch?v=rfscVS0vtbw" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-yt-red hover:bg-yt-redHover text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg transition">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Open in YouTube</span>
+                  </a>
+                  <button id="btn-retry-embed" type="button" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">Retry Embed</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Player Engine Bar -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl surface-card border text-[11px]">
+            <div class="flex items-center gap-1.5 text-muted">
+              <i data-lucide="tv" class="w-3.5 h-3.5 text-accent"></i>
+              <span id="player-engine-status">Player: Privacy Embed</span>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              <button data-engine="nocookie" type="button" class="engine-btn px-2.5 py-0.5 rounded-full font-semibold transition">NoCookie</button>
+              <button data-engine="standard" type="button" class="engine-btn px-2.5 py-0.5 rounded-full font-semibold transition">Standard YT</button>
+              <button data-engine="companion" type="button" class="engine-btn px-2.5 py-0.5 rounded-full font-semibold transition">Companion</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Lesson Header & Controls -->
+        <div class="relative z-10 rounded-2xl border surface-card p-4 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs text-muted mb-1 flex-wrap">
+                <span id="active-module-badge" class="px-2.5 py-0.5 rounded-full bg-accent-soft font-semibold">Module 1</span>
+                <span id="active-lesson-index" class="font-medium">Lesson 1 of 35</span>
+                <span>•</span>
+                <span id="active-lesson-range" class="font-mono">0:00 – 1:45</span>
+                <span id="player-time-live" class="font-mono text-accent font-semibold">Live: 0:00</span>
+              </div>
+              <h2 id="active-lesson-title" class="text-lg font-bold tracking-tight">Introduction</h2>
+              <p id="active-lesson-desc-top" class="text-xs text-muted mt-0.5 line-clamp-2"></p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button id="btn-bookmark-lesson" type="button" title="Bookmark Lesson" class="p-2 rounded-full border border-theme surface-elevated transition">
+                <i data-lucide="bookmark" class="w-4 h-4"></i>
+              </button>
+              <button id="btn-toggle-complete" type="button" class="px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition border">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span id="btn-toggle-complete-label">Mark Complete</span>
+              </button>
+              <button id="btn-complete-next" type="button" class="px-3.5 py-2 rounded-full bg-accent text-xs font-semibold hidden sm:flex items-center gap-1 transition">
+                <span>Complete &amp; Next</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Intra-lesson Progress Bar -->
+          <div class="flex items-center gap-2.5">
+            <div class="flex-1 h-1.5 rounded-full surface-elevated overflow-hidden">
+              <div id="lesson-live-bar" class="h-full bg-accent rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="lesson-live-pct" class="text-[11px] font-mono text-muted w-9 text-right">0%</span>
+          </div>
+
+          <!-- Transport Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-theme">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-lesson" type="button" class="px-3 py-1.5 rounded-full surface-elevated text-xs font-semibold flex items-center gap-1 transition">
+                <i data-lucide="skip-back" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Prev</span>
+              </button>
+              <button id="btn-back-skip" type="button" class="px-2.5 py-1.5 rounded-full surface-elevated text-xs font-mono font-semibold transition">-10s</button>
+              <button id="btn-play-pause" type="button" class="px-4 py-1.5 rounded-full bg-yt-red hover:bg-yt-redHover text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i id="play-pause-icon" data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span id="play-pause-label">Play</span>
+              </button>
+              <button id="btn-fwd-skip" type="button" class="px-2.5 py-1.5 rounded-full surface-elevated text-xs font-mono font-semibold transition">+10s</button>
+              <button id="btn-next-lesson" type="button" class="px-3 py-1.5 rounded-full surface-elevated text-xs font-semibold flex items-center gap-1 transition">
+                <span class="hidden sm:inline">Next</span><i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="speed-select" aria-label="Playback Speed" class="px-2.5 py-1.5 rounded-full surface-elevated text-xs font-semibold focus:outline-none cursor-pointer">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="1.75">1.75x</option>
+                <option value="2">2x</option>
+              </select>
+              <button id="btn-loop-lesson" type="button" class="px-2.5 py-1.5 rounded-full text-xs font-medium border border-theme transition flex items-center gap-1">
+                <i data-lucide="repeat" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Loop</span>
+              </button>
+              <a id="link-open-yt" href="https://www.youtube.com/watch?v=rfscVS0vtbw" target="_blank" rel="noopener noreferrer" title="Open on YouTube" class="p-1.5 rounded-full border border-theme text-muted hover:opacity-80 transition">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workspace Tabs (Mobile includes Chapters tab directly underneath!) -->
+        <div class="relative z-10 rounded-2xl border surface-card overflow-hidden shadow-sm">
+          <div class="flex items-center justify-between border-b border-theme px-4 overflow-x-auto">
+            <div class="flex items-center gap-1" role="tablist">
+              <button data-tab="chapters" type="button" class="workspace-tab lg:hidden px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+                <i data-lucide="list-video" class="w-4 h-4"></i><span>Chapters</span>
+              </button>
+              <button data-tab="notes" type="button" class="workspace-tab px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+                <i data-lucide="notebook-pen" class="w-4 h-4"></i><span>Notes</span>
+              </button>
+              <button data-tab="info" type="button" class="workspace-tab px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-4 h-4"></i><span>Objectives &amp; Links</span>
+              </button>
+              <button data-tab="editor" type="button" class="workspace-tab px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Edit</span>
+              </button>
+            </div>
+            <div class="text-[11px] text-muted hidden sm:flex items-center gap-1.5 flex-shrink-0 pl-2">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Active: <strong id="session-timer" class="font-mono">0m</strong></span>
+            </div>
+          </div>
+
+          <!-- MOBILE CHAPTERS TAB PANEL -->
+          <div id="tab-panel-chapters" class="hidden lg:hidden p-3 flex flex-col gap-2">
+            <div id="mobile-curriculum-mount"></div>
+          </div>
+
+          <!-- TAB: NOTES -->
+          <div id="tab-panel-notes" class="p-4 flex flex-col gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-muted">Timestamped notes for <strong id="notes-lesson-name">this lesson</strong>.</p>
+              <button id="btn-export-notes" type="button" class="px-3 py-1.5 rounded-full surface-elevated text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export .md</span>
+              </button>
+            </div>
+
+            <div class="flex gap-2">
+              <input id="quick-note-input" type="text" placeholder="Write a timestamped note and press Enter…" class="flex-1 px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+              <label class="hidden sm:flex items-center gap-1.5 px-3 rounded-xl surface-elevated border text-xs cursor-pointer">
+                <input id="quick-note-key" type="checkbox" />
+                <span>Key Takeaway</span>
+              </label>
+              <button id="btn-add-quick-note" type="button" class="px-4 py-2 rounded-xl bg-accent text-xs font-semibold transition flex-shrink-0">Add</button>
+            </div>
+
+            <div id="timestamp-notes-list" class="flex flex-col gap-2"></div>
+
+            <div>
+              <label for="lesson-scratchpad" class="block text-xs font-semibold text-muted mb-1.5">Personal Lesson Notes</label>
+              <textarea id="lesson-scratchpad" rows="3" placeholder="Summarize concepts, code snippets, or questions…" class="w-full p-3 rounded-xl surface-elevated border text-sm ring-accent resize-y"></textarea>
+            </div>
+          </div>
+
+          <!-- TAB: OBJECTIVES & RESOURCES -->
+          <div id="tab-panel-info" class="p-4 hidden flex flex-col gap-4">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-1">Lesson Description</h3>
+              <p id="info-lesson-description" class="text-sm leading-relaxed"></p>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Learning Objective</h3>
+              <div id="info-lesson-objective" class="p-3 rounded-xl bg-accent-soft border border-accent/20 text-xs sm:text-sm"></div>
+            </div>
+            <div class="border-t border-theme pt-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2">Saved Resources (HTTPS/HTTP Only)</h3>
+              <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                <input id="res-title-input" type="text" placeholder="Resource title (e.g. Official Docs)" class="sm:w-1/3 px-3 py-2 rounded-xl surface-elevated border text-xs ring-accent" />
+                <input id="res-url-input" type="url" placeholder="https://..." class="flex-1 px-3 py-2 rounded-xl surface-elevated border text-xs ring-accent" />
+                <button id="btn-add-resource" type="button" class="px-4 py-2 rounded-xl bg-accent text-xs font-semibold transition">Save Link</button>
+              </div>
+              <div id="lesson-resources-list" class="flex flex-col gap-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB: EDIT LESSON -->
+          <div id="tab-panel-editor" class="p-4 hidden flex flex-col gap-4">
+            <form id="edit-lesson-form" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+              <div class="sm:col-span-4">
+                <label for="edit-lesson-title" class="block text-xs font-semibold text-muted mb-1">Lesson Title</label>
+                <input id="edit-lesson-title" type="text" required class="w-full px-3 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="edit-lesson-time" class="block text-xs font-semibold text-muted mb-1">Start Time</label>
+                <input id="edit-lesson-time" type="text" required class="w-full px-3 py-2 rounded-xl surface-elevated border text-sm font-mono ring-accent" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="edit-lesson-module" class="block text-xs font-semibold text-muted mb-1">Module Name</label>
+                <input id="edit-lesson-module" type="text" required class="w-full px-3 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="edit-lesson-objective" class="block text-xs font-semibold text-muted mb-1">Learning Objective</label>
+                <input id="edit-lesson-objective" type="text" class="w-full px-3 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+              </div>
+              <div class="sm:col-span-6">
+                <label for="edit-lesson-desc" class="block text-xs font-semibold text-muted mb-1">Short Description</label>
+                <textarea id="edit-lesson-desc" rows="2" class="w-full px-3 py-2 rounded-xl surface-elevated border text-sm ring-accent"></textarea>
+              </div>
+              <div class="sm:col-span-6 flex items-center justify-between pt-1">
+                <button id="btn-delete-lesson" type="button" class="px-3.5 py-2 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold transition">Delete Lesson</button>
+                <button type="submit" class="px-5 py-2 rounded-full bg-accent text-xs font-semibold transition">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- DESKTOP RIGHT SIDEBAR: MODULE-LEVEL PROGRESS & CURRICULUM -->
+      <aside id="learn-curriculum-col" class="hidden lg:flex lg:col-span-4 flex-col rounded-2xl border surface-card overflow-hidden shadow-sm lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-100px)]">
+        <div class="p-4 border-b border-theme surface-elevated/60">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 id="sidebar-course-title" class="font-bold text-sm sm:text-base leading-snug line-clamp-2">Course Title</h3>
+              <p id="sidebar-course-meta" class="text-xs text-muted mt-0.5">Channel • Duration</p>
+            </div>
+            <span id="sidebar-course-status-pill" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full surface-elevated text-muted flex-shrink-0">Not Started</span>
+          </div>
+
+          <div class="mt-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold"><span id="progress-pct-text">0%</span> Complete</span>
+              <span id="progress-count-text" class="text-muted font-medium">0 / 35 lessons</span>
+            </div>
+            <div class="w-full h-2 rounded-full surface-elevated overflow-hidden">
+              <div id="course-progress-bar" class="h-full bg-accent rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-col gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="lesson-search-input" type="text" placeholder="Search lessons…" class="w-full pl-8 pr-3 py-1.5 rounded-full surface-card border text-xs ring-accent" />
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button data-filter="all" type="button" class="lesson-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition">All</button>
+              <button data-filter="remaining" type="button" class="lesson-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition">Remaining</button>
+              <button data-filter="completed" type="button" class="lesson-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition">Completed</button>
+              <button data-filter="bookmarked" type="button" class="lesson-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition">Bookmarked</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="curriculum-list" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5"></div>
+      </aside>
+    </main>
+
+    <!-- ==========================================================
+         VIEW 5: NOTES HUB
+    =========================================================== -->
+    <main id="view-notes" class="app-view hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="hub-notes-search" type="text" placeholder="Search across all lesson notes…" class="w-full pl-10 pr-4 py-2 rounded-full surface-card border text-sm ring-accent" />
+        </div>
+        <button id="btn-export-all-notes" type="button" class="px-4 py-2 rounded-full bg-accent text-xs font-semibold flex items-center gap-1.5 transition self-start sm:self-auto">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export All Notes (.md)</span>
+        </button>
+      </div>
+      <div id="hub-notes-list" class="flex flex-col gap-3"></div>
+    </main>
+
+    <!-- ==========================================================
+         VIEW 6: COMPLETE 5-SECTION SETTINGS PAGE
+    =========================================================== -->
+    <main id="view-settings" class="app-view hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+
+      <!-- 1. Account & Cloud Sync -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-base font-bold">1. Account &amp; Cloud Sync</h2>
+            <p class="text-xs text-muted">Sync your courses, exact resume timestamps, and notes across devices.</p>
+          </div>
+          <span id="settings-sync-badge" class="px-3 py-1 rounded-full text-xs font-semibold surface-elevated">Local Guest Mode</span>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl surface-elevated">
+          <div>
+            <div id="settings-user-name" class="text-sm font-bold">Guest Learner</div>
+            <div id="settings-user-email" class="text-xs text-muted">Not signed in — data lives in current session</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-settings-signin" type="button" class="px-4 py-2 rounded-full bg-accent text-xs font-semibold transition">Sign In / Create Account</button>
+            <button id="btn-settings-signout" type="button" class="hidden px-4 py-2 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 text-xs font-semibold transition">Sign Out</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Study Goals & Reminders -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <h2 class="text-base font-bold">2. Study Goals &amp; Reminders</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="set-daily-goal" class="block text-xs font-semibold text-muted mb-1">Daily Study Goal (Minutes)</label>
+            <input id="set-daily-goal" type="number" min="5" max="300" value="30" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+          </div>
+          <div>
+            <label for="set-reminder-time" class="block text-xs font-semibold text-muted mb-1">Daily Reminder Time</label>
+            <input id="set-reminder-time" type="time" value="19:00" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm ring-accent" />
+          </div>
+        </div>
+        <label class="flex items-center justify-between cursor-pointer pt-1">
+          <div>
+            <div class="text-sm font-medium">Browser Study Notifications</div>
+            <div class="text-xs text-muted">Receive opt-in reminders for pending courses and daily goals.</div>
+          </div>
+          <input id="set-browser-notif" type="checkbox" class="w-4 h-4" />
+        </label>
+      </section>
+
+      <!-- 3. Player & Comfort -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <h2 class="text-base font-bold">3. Player &amp; Comfort</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="set-default-engine" class="block text-xs font-semibold text-muted mb-1">Default Player Engine</label>
+            <select id="set-default-engine" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm">
+              <option value="nocookie">Privacy NoCookie</option>
+              <option value="standard">Standard YouTube</option>
+              <option value="companion">Companion Study Mode</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-skip-sec" class="block text-xs font-semibold text-muted mb-1">Skip Interval</label>
+            <select id="set-skip-sec" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm">
+              <option value="5">5 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="15">15 seconds</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-default-speed" class="block text-xs font-semibold text-muted mb-1">Default Speed</label>
+            <select id="set-default-speed" class="w-full px-3.5 py-2 rounded-xl surface-elevated border text-sm">
+              <option value="0.75">0.75x</option>
+              <option value="1">1x (Normal)</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2x</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 pt-2 border-t border-theme">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="text-sm font-medium">Auto-complete lessons when video passes end timestamp</div>
+              <div class="text-xs text-muted">Also marks the final lesson complete automatically when the video ends.</div>
+            </div>
+            <input id="set-auto-track" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="text-sm font-medium">Auto-play Next Lesson ("Up Next in 5s")</div>
+              <div class="text-xs text-muted">Shows a smooth YouTube-style countdown pill before advancing.</div>
+            </div>
+            <input id="set-auto-next" type="checkbox" class="w-4 h-4" />
+          </label>
+        </div>
+
+        <!-- Keyboard Shortcuts Cheat Sheet -->
+        <div class="p-3.5 rounded-2xl surface-elevated text-xs flex flex-wrap gap-3 items-center">
+          <span class="font-bold text-muted uppercase tracking-wider text-[11px]">Shortcuts:</span>
+          <span><kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">Space</kbd> Play/Pause</span>
+          <span><kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">J</kbd> / <kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">←</kbd> Rewind</span>
+          <span><kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">L</kbd> / <kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">→</kbd> Forward</span>
+          <span><kbd class="px-1.5 py-0.5 rounded surface-card border font-mono">F</kbd> Focus Mode</span>
+        </div>
+      </section>
+
+      <!-- 4. Appearance & Themes -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+        <h2 class="text-base font-bold">4. Appearance &amp; Themes</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button data-set-theme="classroom-light" type="button" class="theme-card-btn p-3 rounded-2xl border border-theme text-left transition">
+            <div class="h-8 rounded-lg bg-[#F8F9FA] border border-zinc-200 mb-2"></div>
+            <div class="text-xs font-bold">Classroom Light</div>
+          </button>
+          <button data-set-theme="youtube-dark" type="button" class="theme-card-btn p-3 rounded-2xl border border-theme text-left transition">
+            <div class="h-8 rounded-lg bg-[#181818] border border-zinc-700 mb-2"></div>
+            <div class="text-xs font-bold">YouTube Dark</div>
+          </button>
+          <button data-set-theme="warm-paper" type="button" class="theme-card-btn p-3 rounded-2xl border border-theme text-left transition">
+            <div class="h-8 rounded-lg bg-[#FBF7F0] border border-amber-200 mb-2"></div>
+            <div class="text-xs font-bold">Warm Paper</div>
+          </button>
+          <button data-set-theme="midnight-oled" type="button" class="theme-card-btn p-3 rounded-2xl border border-theme text-left transition">
+            <div class="h-8 rounded-lg bg-black border border-zinc-800 mb-2"></div>
+            <div class="text-xs font-bold">Midnight OLED</div>
+          </button>
+        </div>
+        <div class="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-theme">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-semibold text-muted">Accent Color:</span>
+            <button data-set-accent="blue" type="button" class="accent-opt w-6 h-6 rounded-full bg-[#1A73E8] transition"></button>
+            <button data-set-accent="emerald" type="button" class="accent-opt w-6 h-6 rounded-full bg-[#059669] transition"></button>
+            <button data-set-accent="violet" type="button" class="accent-opt w-6 h-6 rounded-full bg-[#7C3AED] transition"></button>
+            <button data-set-accent="coral" type="button" class="accent-opt w-6 h-6 rounded-full bg-[#E11D48] transition"></button>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold">
+            <input id="set-ambient" type="checkbox" class="w-4 h-4" />
+            <span>Ambient Player Glow</span>
+          </label>
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-save-settings" type="button" class="px-5 py-2 rounded-full bg-accent text-xs font-semibold transition">Save All Preferences</button>
+        </div>
+      </section>
+
+      <!-- 5. Data & Backup -->
+      <section class="rounded-3xl surface-card border p-5 sm:p-6 shadow-sm flex flex-col gap-3">
+        <h2 class="text-base font-bold">5. Data &amp; Backup</h2>
+        <div class="flex flex-wrap gap-2.5">
+          <button id="btn-settings-export-all" type="button" class="px-4 py-2 rounded-full surface-elevated text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export Workspace JSON</span>
+          </button>
+          <label class="px-4 py-2 rounded-full surface-elevated text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Import JSON</span>
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-settings-reset-all" type="button" class="px-4 py-2 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold transition">Restore Starter Courses</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: AUTHENTICATION (Google + Email/Password + Guest) -->
+  <div id="auth-modal" class="app-modal fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-md surface-card border rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-lg">Welcome to Chapter<span class="text-accent">ly</span></h3>
+          <p class="text-xs text-muted">Sign in to sync your courses, progress &amp; notes across devices.</p>
+        </div>
+        <button type="button" data-close-modal="auth-modal" class="p-1.5 rounded-full surface-elevated text-muted"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl surface-elevated border border-theme text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="flex items-center gap-2 text-[11px] text-muted">
+        <div class="flex-1 h-px bg-zinc-300 dark:bg-zinc-700"></div><span>or with Email</span><div class="flex-1 h-px bg-zinc-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <form id="email-auth-form" class="flex flex-col gap-3">
+        <input id="auth-email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl surface-elevated border text-sm ring-accent" />
+        <input id="auth-password" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl surface-elevated border text-sm ring-accent" />
+        <div id="auth-error-msg" class="text-xs font-semibold text-red-500 hidden"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-email-signin" type="submit" class="py-2.5 rounded-xl bg-accent text-xs font-semibold transition">Sign In</button>
+          <button id="btn-email-signup" type="button" class="py-2.5 rounded-xl surface-elevated border border-theme text-xs font-semibold transition">Create Account</button>
+        </div>
+      </form>
+
+      <button type="button" data-close-modal="auth-modal" class="text-xs font-semibold text-muted hover:underline text-center">Continue in Guest Mode</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION -->
+  <div id="confirm-modal" class="app-modal fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-sm surface-card border rounded-2xl p-5 shadow-2xl">
+      <h3 id="confirm-title" class="font-bold text-base mb-1.5">Are you sure?</h3>
+      <p id="confirm-body" class="text-xs text-muted mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="confirm-modal" class="px-4 py-1.5 rounded-full text-xs font-semibold surface-elevated">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-yt-red hover:bg-yt-redHover text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UP NEXT COUNTDOWN PILL -->
+  <div id="up-next-pill" class="hidden fixed bottom-16 right-4 z-50 surface-card border border-accent shadow-xl rounded-2xl p-3.5 flex items-center gap-3 max-w-xs">
+    <div class="min-w-0 flex-1">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-accent">Up Next in <span id="up-next-sec">5</span>s</div>
+      <div id="up-next-title" class="text-xs font-bold truncate">Next Lesson</div>
+    </div>
+    <button id="btn-cancel-upnext" type="button" class="px-2.5 py-1 rounded-full surface-elevated text-xs font-semibold">Cancel</button>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ============================================================
+       MAIN APPLICATION MODULE (Firebase + Gemini AI + LMS Engine)
+  ============================================================ -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ============================================================
+       1. UTILITIES (Security, Local Date, Formatting)
+    ============================================================ */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeHttpUrl(url) {
+      try {
+        const u = new URL(String(url || '').trim());
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+      const ss = String(rem).padStart(2, '0');
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function formatHumanDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m}m`;
+      return `${s}s`;
+    }
+
+    function parseTimestampToken(token) {
+      const parts = String(token || '').trim().split(':').map(n => parseInt(n, 10));
+      if (parts.some(isNaN)) return null;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return null;
+    }
+
+    function parseDurationInput(str) {
+      const cleaned = String(str || '').trim();
+      if (!cleaned) return null;
+      if (/^\d+$/.test(cleaned)) return parseInt(cleaned, 10) * 60;
+      return parseTimestampToken(cleaned);
+    }
+
+    function extractYouTubeId(input) {
+      const val = String(input || '').trim();
+      if (!val) return null;
+      if (/^[a-zA-Z0-9_-]{11}$/.test(val)) return val;
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.+&v=)([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = val.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function buildLesson(id, module, title, startSec, description, objective) {
+      return {
+        id,
+        module: module || 'Module 1: Foundations',
+        title,
+        startSec,
+        description: description || `Focused walkthrough of ${title}.`,
+        objective: objective || `Understand and apply the core concepts of ${title}.`,
+        completed: false,
+        bookmarked: false,
+        notes: [],
+        resources: [],
+        scratchpad: ''
+      };
+    }
+
+    /* ============================================================
+       2. STARTER COURSES
+    ============================================================ */
+    const DEFAULT_COURSES = [
+      {
+        id: 'course-python-fcc',
+        videoId: 'rfscVS0vtbw',
+        title: 'Learn Python - Full Course for Beginners',
+        channel: 'freeCodeCamp.org',
+        totalDurationSec: 16012,
+        dueDate: '',
+        paceNote: '30 mins/day',
+        lastAccessedAt: Date.now() - 86400000 * 4, // 4 days ago (shows Stalled badge demo)
+        lastLessonId: 'py-1',
+        lastPositionSec: 0,
+        lessons: [
+          buildLesson('py-1', 'Module 1: Setup & Foundations', 'Introduction', 0, 'Course roadmap and overview of Python fundamentals.', 'Understand what you will build and how to follow along.'),
+          buildLesson('py-2', 'Module 1: Setup & Foundations', 'Installing Python & PyCharm', 105, 'Installing Python 3 and setting up the PyCharm IDE.', 'Configure a working local Python environment.'),
+          buildLesson('py-3', 'Module 1: Setup & Foundations', 'Setup & Hello World', 400, 'Creating your first project and running a print statement.', 'Write and execute your first Python script.'),
+          buildLesson('py-4', 'Module 2: Core Data & Basics', 'Variables & Data Types', 906, 'Storing strings, numbers, and booleans in variables.', 'Declare variables and choose appropriate data types.'),
+          buildLesson('py-5', 'Module 2: Core Data & Basics', 'Working With Strings', 1623, 'String concatenation, indexing, and built-in methods.', 'Manipulate and format text data in Python.'),
+          buildLesson('py-6', 'Module 2: Core Data & Basics', 'Working With Numbers', 2298, 'Arithmetic operations and the math module.', 'Perform numeric calculations and import math functions.'),
+          buildLesson('py-7', 'Module 3: Collections & Functions', 'Lists & Tuples', 3790, 'Creating ordered collections, indexing, and slicing.', 'Store and access multiple values using lists and tuples.'),
+          buildLesson('py-8', 'Module 3: Collections & Functions', 'Functions & Return Statement', 5055, 'Defining reusable code blocks with parameters.', 'Structure code cleanly using custom functions.'),
+          buildLesson('py-9', 'Module 4: Control Flow & Loops', 'If Statements & Comparisons', 6006, 'Branching logic with if, elif, and else.', 'Control program flow based on boolean conditions.'),
+          buildLesson('py-10', 'Module 4: Control Flow & Loops', 'While & For Loops', 8053, 'Repeating code and iterating over sequences.', 'Write controlled loops without infinite loops.'),
+          buildLesson('py-11', 'Module 5: Files & OOP', 'Reading & Writing Files', 11561, 'Opening, reading, and persisting external text files.', 'Read and write local files safely.'),
+          buildLesson('py-12', 'Module 5: Files & OOP', 'Classes, Objects & Inheritance', 13436, 'Modeling real-world entities with OOP.', 'Define classes with attributes, methods, and inheritance.')
+        ]
+      },
+      {
+        id: 'course-sql-fcc',
+        videoId: 'HXV3zeQKqGY',
+        title: 'SQL Tutorial - Full Database Course for Beginners',
+        channel: 'freeCodeCamp.org',
+        totalDurationSec: 15639,
+        dueDate: '',
+        paceNote: '2 lessons/day',
+        lastAccessedAt: Date.now() - 3600000,
+        lastLessonId: 'sql-1',
+        lastPositionSec: 0,
+        lessons: [
+          buildLesson('sql-1', 'Module 1: Database Foundations', 'Introduction', 0, 'Overview of relational databases and SQL.', 'Understand how databases power applications.'),
+          buildLesson('sql-2', 'Module 1: Database Foundations', 'What is a Database?', 156, 'Relational vs non-relational DBMS concepts.', 'Explain how a relational DBMS organizes data.'),
+          buildLesson('sql-3', 'Module 1: Database Foundations', 'Tables & Keys', 1390, 'Primary keys, foreign keys, and composite keys.', 'Design tables linked cleanly by keys.'),
+          buildLesson('sql-4', 'Module 2: SQL & MySQL Setup', 'SQL Basics', 2611, 'DDL, DML, DQL, and DCL query categories.', 'Recognize the core categories of SQL statements.'),
+          buildLesson('sql-5', 'Module 2: SQL & MySQL Setup', 'Creating Tables', 4549, 'Writing CREATE TABLE statements with data types.', 'Create, describe, and alter relational tables.')
+        ]
+      }
+    ];
+
+    /* ============================================================
+       3. APPLICATION STATE (In-Memory + Cloud Firestore Sync)
+    ============================================================ */
+    let state = {
+      profileName: 'Guest Learner',
+      streakDays: 1,
+      lastStudyDate: getLocalDateKey(),
+      todayStudyMinutes: 0,
+      totalStudyMinutes: 0,
+      dailyGoalMinutes: 30,
+      reminderTime: '19:00',
+      browserNotifEnabled: false,
+      theme: 'classroom-light',
+      accent: 'blue',
+      ambientOn: true,
+      defaultEngine: 'nocookie',
+      skipSeconds: 10,
+      playbackRate: 1,
+      autoTrack: true,
+      autoNext: true,
+      courses: JSON.parse(JSON.stringify(DEFAULT_COURSES)),
+      activeCourseId: DEFAULT_COURSES[0].id,
+      activeLessonId: DEFAULT_COURSES[0].lessons[0].id,
+      currentView: 'dashboard',
+      focusMode: false,
+      focusCurriculumOpen: true,
+      loopLesson: false,
+      activeTab: 'notes',
+      lessonFilter: 'all',
+      lessonSearch: '',
+      catalogSearch: '',
+      catalogSort: 'recent',
+      hubNotesSearch: '',
+      collapsedModules: {}
+    };
+
+    /* ============================================================
+       4. FIREBASE AUTHENTICATION & CLOUD FIRESTORE SYNC
+    ============================================================ */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'chapterly-app';
+    let fbApp = null, auth = null, db = null;
+    let currentUser = null;
+    let unsubPrefs = null, unsubCourses = null;
+    let isRemoteSyncing = false;
+
+    function setSyncStatus(status, colorClass) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-status-text');
+      const badge = document.getElementById('settings-sync-badge');
+      if (dot) dot.className = `w-2 h-2 rounded-full ${colorClass}`;
+      if (txt) txt.textContent = status;
+      if (badge) badge.textContent = status;
+    }
+
+    function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncStatus('Local Guest Mode', 'bg-amber-500');
+          return;
+        }
+        const config = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        fbApp = initializeApp(config);
+        auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+
+        // Authenticate first if custom token is provided
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          signInWithCustomToken(auth, __initial_auth_token).catch(() => {});
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          updateAuthUI();
+          if (user && db) {
+            attachFirestoreListeners(user.uid);
+          } else {
+            detachFirestoreListeners();
+            setSyncStatus('Local Guest Mode', 'bg-amber-500');
+          }
+        });
+      } catch (err) {
+        setSyncStatus('Local Guest Mode', 'bg-amber-500');
+      }
+    }
+
+    function detachFirestoreListeners() {
+      if (unsubPrefs) { unsubPrefs(); unsubPrefs = null; }
+      if (unsubCourses) { unsubCourses(); unsubCourses = null; }
+    }
+
+    function attachFirestoreListeners(uid) {
+      detachFirestoreListeners();
+      setSyncStatus('Syncing…', 'bg-blue-500 animate-pulse');
+
+      const prefsRef = doc(db, 'artifacts', appId, 'users', uid, 'settings', 'preferences');
+      unsubPrefs = onSnapshot(prefsRef, (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          isRemoteSyncing = true;
+          if (d.theme) state.theme = d.theme;
+          if (d.accent) state.accent = d.accent;
+          if (typeof d.ambientOn === 'boolean') state.ambientOn = d.ambientOn;
+          if (typeof d.dailyGoalMinutes === 'number') state.dailyGoalMinutes = d.dailyGoalMinutes;
+          if (d.reminderTime) state.reminderTime = d.reminderTime;
+          if (typeof d.skipSeconds === 'number') state.skipSeconds = d.skipSeconds;
+          if (typeof d.playbackRate === 'number') state.playbackRate = d.playbackRate;
+          if (typeof d.autoTrack === 'boolean') state.autoTrack = d.autoTrack;
+          if (typeof d.autoNext === 'boolean') state.autoNext = d.autoNext;
+          if (d.defaultEngine) state.defaultEngine = d.defaultEngine;
+          if (typeof d.streakDays === 'number') state.streakDays = d.streakDays;
+          if (d.lastStudyDate) state.lastStudyDate = d.lastStudyDate;
+          if (typeof d.totalStudyMinutes === 'number') state.totalStudyMinutes = d.totalStudyMinutes;
+          if (typeof d.todayStudyMinutes === 'number') state.todayStudyMinutes = d.todayStudyMinutes;
+          isRemoteSyncing = false;
+          renderShell();
+          if (state.currentView === 'dashboard') renderDashboard();
+          if (state.currentView === 'settings') renderSettingsView();
+        } else {
+          syncPreferencesToCloud();
+        }
+        setSyncStatus('Cloud Synced', 'bg-emerald-500');
+      }, () => {
+        setSyncStatus('Sync Error (Offline)', 'bg-red-500');
+      });
+
+      const coursesCol = collection(db, 'artifacts', appId, 'users', uid, 'courses');
+      unsubCourses = onSnapshot(coursesCol, (snap) => {
+        if (!snap.empty) {
+          const loaded = [];
+          snap.forEach(docSnap => loaded.push(docSnap.data()));
+          loaded.sort((a, b) => (b.lastAccessedAt || 0) - (a.lastAccessedAt || 0));
+          state.courses = loaded;
+          if (!state.courses.find(c => c.id === state.activeCourseId)) {
+            state.activeCourseId = state.courses[0].id;
+            state.activeLessonId = state.courses[0].lessons[0]?.id || '';
+          }
+          renderShell();
+          if (state.currentView === 'dashboard') renderDashboard();
+          else if (['courses', 'in-progress', 'completed'].includes(state.currentView)) renderCatalog(state.currentView);
+          else if (state.currentView === 'learn') renderLearnView();
+          else if (state.currentView === 'notes') renderNotesHub();
+        } else {
+          // Seed starter courses to user's cloud workspace
+          state.courses.forEach(c => syncCourseToCloud(c));
+        }
+        setSyncStatus('Cloud Synced', 'bg-emerald-500');
+      }, () => {
+        setSyncStatus('Sync Error', 'bg-red-500');
+      });
+    }
+
+    async function syncPreferencesToCloud() {
+      if (!currentUser || !db || isRemoteSyncing) return;
+      try {
+        setSyncStatus('Syncing…', 'bg-blue-500 animate-pulse');
+        const prefsRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'preferences');
+        await setDoc(prefsRef, {
+          theme: state.theme,
+          accent: state.accent,
+          ambientOn: state.ambientOn,
+          dailyGoalMinutes: state.dailyGoalMinutes,
+          reminderTime: state.reminderTime,
+          skipSeconds: state.skipSeconds,
+          playbackRate: state.playbackRate,
+          autoTrack: state.autoTrack,
+          autoNext: state.autoNext,
+          defaultEngine: state.defaultEngine,
+          streakDays: state.streakDays,
+          lastStudyDate: state.lastStudyDate,
+          totalStudyMinutes: state.totalStudyMinutes,
+          todayStudyMinutes: state.todayStudyMinutes,
+          updatedAt: Date.now()
+        }, { merge: true });
+        setSyncStatus('Cloud Synced', 'bg-emerald-500');
+      } catch (e) {
+        setSyncStatus('Sync Pending', 'bg-amber-500');
+      }
+    }
+
+    async function syncCourseToCloud(course) {
+      if (!currentUser || !db || !course) return;
+      try {
+        setSyncStatus('Syncing…', 'bg-blue-500 animate-pulse');
+        const cRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'courses', course.id);
+        await setDoc(cRef, JSON.parse(JSON.stringify(course)));
+        setSyncStatus('Cloud Synced', 'bg-emerald-500');
+      } catch (e) {
+        setSyncStatus('Sync Pending', 'bg-amber-500');
+      }
+    }
+
+    async function deleteCourseFromCloud(courseId) {
+      if (!currentUser || !db) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'courses', courseId));
+      } catch (e) {}
+    }
+
+    function updateAuthUI() {
+      const isSignedIn = !!(currentUser && !currentUser.isAnonymous);
+      const name = isSignedIn ? (currentUser.displayName || currentUser.email?.split('@')[0] || 'Learner') : 'Guest Learner';
+      const email = isSignedIn ? (currentUser.email || 'Signed in') : 'Sign in to sync across devices';
+      state.profileName = name;
+
+      const avatar = document.getElementById('profile-avatar');
+      if (isSignedIn && currentUser.photoURL) {
+        avatar.innerHTML = `<img src="${escapeHtml(currentUser.photoURL)}" alt="" class="w-full h-full object-cover" />`;
+      } else {
+        avatar.textContent = name.slice(0, 2).toUpperCase();
+      }
+      document.getElementById('profile-name-sidebar').textContent = name;
+      document.getElementById('profile-sub-sidebar').textContent = email;
+      document.getElementById('btn-signout-sidebar').classList.toggle('hidden', !isSignedIn);
+
+      document.getElementById('topbar-auth-label').textContent = isSignedIn ? name.split(' ')[0] : 'Sign In';
+      document.getElementById('guest-sync-banner').classList.toggle('hidden', isSignedIn);
+
+      document.getElementById('settings-user-name').textContent = name;
+      document.getElementById('settings-user-email').textContent = email;
+      document.getElementById('btn-settings-signin').classList.toggle('hidden', isSignedIn);
+      document.getElementById('btn-settings-signout').classList.toggle('hidden', !isSignedIn);
+    }
+
+    /* ============================================================
+       5. SMART AUTO-MODULE GENERATION (Gemini AI + Deterministic)
+    ============================================================ */
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let i = 0; i <= maxRetries; i++) {
+        const resp = await fetch(url, options);
+        if (resp.ok || i === maxRetries) return resp;
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+
+    async function generateModulesWithAI(title, channel, totalDurSec, rawInput) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `You are an expert curriculum designer for Chapterly.
+Organize the following YouTube video into structured, logical learning Modules and Lessons.
+Video Title: ${title}
+Channel: ${channel || 'YouTube'}
+Estimated Total Duration (seconds): ${totalDurSec || 3600}
+User Pasted Chapters / Transcript / Notes:
+${rawInput || '(None provided — create a realistic logical syllabus covering the topic from 0 seconds to total duration.)'}
+
+Rules:
+1. Group lessons into meaningful, descriptive module names (e.g. "Module 1: Setup & Foundations", "Module 2: Core Syntax", "Module 3: Practical Project") — NEVER use generic "Module 1" alone.
+2. If the user pasted real timestamps, preserve their exact startSec values in seconds.
+3. Provide a concise 1-sentence description and 1-sentence learning objective for each lesson.
+4. Sort lessons chronologically by startSec.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              lessons: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    module: { type: "STRING" },
+                    title: { type: "STRING" },
+                    startSec: { type: "INTEGER" },
+                    description: { type: "STRING" },
+                    objective: { type: "STRING" }
+                  },
+                  required: ["module", "title", "startSec", "description", "objective"]
+                }
+              }
+            },
+            required: ["lessons"]
+          }
+        }
+      };
+
+      const resp = await fetchWithBackoff(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) throw new Error('AI request failed');
+      const data = await resp.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty AI response');
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.lessons) || !parsed.lessons.length) throw new Error('No lessons returned');
+
+      return parsed.lessons
+        .sort((a, b) => (a.startSec || 0) - (b.startSec || 0))
+        .map((l, idx) => buildLesson(
+          'ai-' + Date.now() + '-' + idx,
+          l.module,
+          l.title,
+          Math.max(0, parseInt(l.startSec, 10) || 0),
+          l.description,
+          l.objective
+        ));
+    }
+
+    function inferSmartModuleName(title, index, total) {
+      const t = title.toLowerCase();
+      if (/\b(intro|setup|install|overview|welcome|getting started|environment|hello world)\b/.test(t)) return 'Module 1: Setup & Foundations';
+      if (/\b(variable|data type|string|number|basic|syntax|input|operator)\b/.test(t)) return 'Module 2: Core Basics & Data';
+      if (/\b(list|array|tuple|dict|object|set|collection|table|key)\b/.test(t)) return 'Module 3: Data Structures';
+      if (/\b(if|else|loop|while|for|condition|logic|control|error|try|except)\b/.test(t)) return 'Module 4: Control Flow & Logic';
+      if (/\b(function|method|class|oop|inherit|module|async|api|query|join)\b/.test(t)) return 'Module 5: Functions, OOP & Advanced';
+      if (/\b(project|build|game|calculator|quiz|app|deploy|practice|final|summary)\b/.test(t)) return 'Module 6: Hands-On Projects';
+      const bucket = Math.floor((index / Math.max(1, total)) * 4) + 1;
+      const names = ['Foundations', 'Core Concepts', 'Applied Techniques', 'Projects & Mastery'];
+      return `Module ${bucket}: ${names[bucket - 1] || 'Deep Dive'}`;
+    }
+
+    function parseSmartChapters(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/);
+      const items = [];
+      const tsRegex = /(?:\(|\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\)|\])?/;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        const m = line.match(tsRegex);
+        if (!m) continue;
+        const sec = parseTimestampToken(m[1]);
+        if (sec === null) continue;
+        let title = line.replace(m[0], '').replace(/^[\s\-–—:|•·\d.)]+/, '').replace(/[\s\-–—:|]+$/, '').trim();
+        if (!title) title = `Lesson ${items.length + 1}`;
+        items.push({ startSec: sec, title });
+      }
+      items.sort((a, b) => a.startSec - b.startSec);
+      const unique = items.filter((it, i) => i === 0 || it.startSec !== items[i - 1].startSec);
+      return unique.map((it, idx) => buildLesson(
+        'ch-' + Date.now() + '-' + idx,
+        inferSmartModuleName(it.title, idx, unique.length),
+        it.title,
+        it.startSec
+      ));
+    }
+
+    function analyzeTranscriptText(rawText, targetSections) {
+      const lines = String(rawText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const entries = [];
+      const lineTsOnly = /^(\d{1,2}:\d{2}(?::\d{2})?)$/;
+      const inlineTs = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/;
+      for (let i = 0; i < lines.length; i++) {
+        const mOnly = lines[i].match(lineTsOnly);
+        if (mOnly && lines[i + 1] && !lines[i + 1].match(lineTsOnly)) {
+          const sec = parseTimestampToken(mOnly[1]);
+          if (sec !== null) entries.push({ sec, text: lines[i + 1] });
+          i++;
+          continue;
+        }
+        const mIn = lines[i].match(inlineTs);
+        if (mIn) {
+          const sec = parseTimestampToken(mIn[1]);
+          if (sec !== null) entries.push({ sec, text: mIn[2] });
+        }
+      }
+      if (!entries.length) return [];
+      const desired = Math.min(entries.length, Math.max(2, parseInt(targetSections, 10) || 6));
+      const step = Math.max(1, Math.floor(entries.length / desired));
+      const out = [];
+      for (let k = 0; k < desired; k++) {
+        const e = entries[Math.min(entries.length - 1, k * step)];
+        const title = e.text.split(/\s+/).slice(0, 7).join(' ').replace(/[,.;:]+$/, '');
+        out.push(buildLesson(
+          'tr-' + Date.now() + '-' + k,
+          inferSmartModuleName(title, k, desired),
+          title.charAt(0).toUpperCase() + title.slice(1),
+          e.sec,
+          e.text.slice(0, 120)
+        ));
+      }
+      return out;
+    }
+
+    /* ============================================================
+       6. COURSE & PROGRESS HELPERS
+    ============================================================ */
+    function getActiveCourse() {
+      return state.courses.find(c => c.id === state.activeCourseId) || state.courses[0];
+    }
+
+    function getActiveLesson() {
+      const c = getActiveCourse();
+      if (!c || !c.lessons.length) return null;
+      return c.lessons.find(l => l.id === state.activeLessonId) || c.lessons[0];
+    }
+
+    function getCourseProgress(course) {
+      const total = course.lessons.length;
+      const done = course.lessons.filter(l => l.completed).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const status = done === 0 ? 'not-started' : done === total ? 'completed' : 'in-progress';
+      return { total, done, pct, status };
+    }
+
+    function getLessonBounds(course, idx) {
+      const l = course.lessons[idx];
+      const start = l.startSec;
+      const next = course.lessons[idx + 1];
+      const end = next ? Math.max(start + 1, next.startSec) : Math.max(start + 60, course.totalDurationSec || start + 300);
+      return { start, end, duration: Math.max(1, end - start) };
+    }
+
+    function isCourseStalled(course) {
+      const p = getCourseProgress(course);
+      if (p.status === 'completed') return false;
+      const daysSince = (Date.now() - (course.lastAccessedAt || Date.now())) / 86400000;
+      return daysSince >= 3;
+    }
+
+    /* ============================================================
+       7. YOUTUBE IFRAME PLAYER + EXACT RESUME + UP NEXT
+    ============================================================ */
+    let ytPlayer = null, ytReady = false, ytApiRequested = false;
+    let pollInterval = null, companionInterval = null;
+    let lastKnownTime = 0, isPlaying = false;
+    let playerEngine = 'nocookie';
+    let upNextTimer = null;
+
+    function updateEngineButtonsUI() {
+      const map = {
+        nocookie: 'Player: Privacy Embed',
+        standard: 'Player: Standard YouTube',
+        companion: 'Player: Companion Study Mode'
+      };
+      document.getElementById('player-engine-status').textContent = map[playerEngine] || map.nocookie;
+      document.querySelectorAll('.engine-btn').forEach(btn => {
+        const active = btn.getAttribute('data-engine') === playerEngine;
+        btn.className = `engine-btn px-2.5 py-0.5 rounded-full font-semibold transition ${active ? 'bg-accent' : 'surface-elevated text-muted'}`;
+      });
+      document.getElementById('companion-player-overlay').classList.toggle('hidden', playerEngine !== 'companion');
+    }
+
+    function updateCompanionOverlayUI() {
+      const c = getActiveCourse();
+      if (!c) return;
+      document.getElementById('companion-bg-thumb').src = `https://i.ytimg.com/vi/${encodeURIComponent(c.videoId)}/hqdefault.jpg`;
+      document.getElementById('companion-time-big').textContent = formatTime(lastKnownTime);
+      document.getElementById('companion-open-yt-btn').href = `https://www.youtube.com/watch?v=${encodeURIComponent(c.videoId)}&t=${Math.floor(lastKnownTime)}s`;
+    }
+
+    function stopCompanionTimer() {
+      if (companionInterval) { clearInterval(companionInterval); companionInterval = null; }
+    }
+
+    function setPlayerEngine(engine, silent) {
+      playerEngine = engine;
+      stopCompanionTimer();
+      if (engine === 'companion') {
+        if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === 'function') {
+          try { ytPlayer.pauseVideo(); } catch (e) {}
+        }
+        isPlaying = false;
+        updatePlayPauseButton();
+        updateCompanionOverlayUI();
+        updateEngineButtonsUI();
+        if (!silent) showToast('Switched to Companion Mode', 'info');
+        return;
+      }
+      updateEngineButtonsUI();
+      createOrLoadPlayer(true);
+    }
+
+    function toggleCompanionPlay() {
+      isPlaying = !isPlaying;
+      updatePlayPauseButton();
+      if (isPlaying) {
+        stopCompanionTimer();
+        companionInterval = setInterval(() => {
+          if (!isPlaying || playerEngine !== 'companion') { stopCompanionTimer(); return; }
+          lastKnownTime += state.playbackRate;
+          handlePlaybackTick(Math.floor(lastKnownTime));
+          updateCompanionOverlayUI();
+        }, 1000);
+      } else {
+        stopCompanionTimer();
+      }
+    }
+
+    function buildEmbedUrl(videoId, startSec, autoplay) {
+      const host = playerEngine === 'standard' ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
+      const params = new URLSearchParams({
+        start: String(Math.max(0, Math.floor(startSec || 0))),
+        rel: '0',
+        modestbranding: '1',
+        playsinline: '1',
+        enablejsapi: '1'
+      });
+      if (autoplay) params.set('autoplay', '1');
+      if (window.location && /^https?:/.test(window.location.origin)) params.set('origin', window.location.origin);
+      return `${host}/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+    }
+
+    function mountEmbedIframe(videoId, startSec, autoplay) {
+      const c = getActiveCourse();
+      const mount = document.getElementById('yt-player-mount');
+      if (!mount) return;
+      mount.innerHTML = `<iframe id="yt-active-iframe" src="${buildEmbedUrl(videoId, startSec, autoplay)}" title="${escapeHtml(c ? c.title : 'YouTube Video')}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
+    }
+
+    function loadYouTubeApi() {
+      playerEngine = state.defaultEngine || 'nocookie';
+      updateEngineButtonsUI();
+      if (ytApiRequested) {
+        if (playerEngine !== 'companion') createOrLoadPlayer(false);
+        return;
+      }
+      ytApiRequested = true;
+      const c = getActiveCourse();
+      const l = getActiveLesson();
+      if (c && playerEngine !== 'companion') {
+        const resumeSec = getExactResumeTime(c, l);
+        lastKnownTime = resumeSec;
+        mountEmbedIframe(c.videoId, resumeSec, false);
+      }
+
+      window.onYouTubeIframeAPIReady = () => {
+        if (playerEngine !== 'companion') attachYouTubeApiToIframe();
+      };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      document.head.appendChild(tag);
+    }
+
+    function getExactResumeTime(course, lesson) {
+      if (!course || !lesson) return 0;
+      const idx = course.lessons.findIndex(x => x.id === lesson.id);
+      if (idx === -1) return lesson.startSec;
+      const bounds = getLessonBounds(course, idx);
+      // Restore exact lastPositionSec if it falls within the active lesson bounds
+      if (course.lastPositionSec && course.lastPositionSec >= bounds.start && course.lastPositionSec < bounds.end - 2) {
+        return course.lastPositionSec;
+      }
+      return lesson.startSec;
+    }
+
+    function attachYouTubeApiToIframe() {
+      if (typeof YT === 'undefined' || !YT.Player) return;
+      if (!document.getElementById('yt-active-iframe')) return;
+      const course = getActiveCourse();
+      try {
+        ytReady = false;
+        ytPlayer = new YT.Player('yt-active-iframe', {
+          events: {
+            onReady: (e) => {
+              ytReady = true;
+              try { e.target.setPlaybackRate(state.playbackRate); } catch {}
+              const dur = Math.floor((e.target.getDuration && e.target.getDuration()) || 0);
+              if (course && dur > 0 && Math.abs((course.totalDurationSec || 0) - dur) > 10) {
+                course.totalDurationSec = dur;
+                syncCourseToCloud(course);
+                renderCurriculum();
+              }
+              startPlayerPolling();
+            },
+            onStateChange: (e) => {
+              isPlaying = (e.data === YT.PlayerState.PLAYING);
+              updatePlayPauseButton();
+              // Reliable final lesson completion on video end
+              if (e.data === YT.PlayerState.ENDED && state.autoTrack) {
+                const c = getActiveCourse();
+                const l = getActiveLesson();
+                if (c && l && !l.completed) {
+                  l.completed = true;
+                  syncCourseToCloud(c);
+                  renderLearnHeaderAndTabs();
+                  renderCurriculum();
+                  updateNavBadges();
+                  checkCourseCelebration(c);
+                  showToast(`Completed: ${l.title}`, 'success');
+                }
+              }
+            },
+            onError: () => {
+              setPlayerEngine('companion', true);
+              showToast('Video embed restricted — switched to Companion Study Mode.', 'info');
+            }
+          }
+        });
+      } catch {
+        ytReady = false;
+      }
+    }
+
+    function createOrLoadPlayer(forceRemount) {
+      const c = getActiveCourse(), l = getActiveLesson();
+      if (!c) return;
+      const startSec = getExactResumeTime(c, l);
+      lastKnownTime = startSec;
+      updateCompanionOverlayUI();
+      if (playerEngine === 'companion') return;
+
+      if (!forceRemount && ytPlayer && ytReady && typeof ytPlayer.loadVideoById === 'function') {
+        try {
+          ytPlayer.loadVideoById({ videoId: c.videoId, startSeconds: startSec });
+          ytPlayer.setPlaybackRate(state.playbackRate);
+          return;
+        } catch {}
+      }
+      ytPlayer = null;
+      ytReady = false;
+      mountEmbedIframe(c.videoId, startSec, false);
+      if (typeof YT !== 'undefined' && YT.Player) attachYouTubeApiToIframe();
+    }
+
+    function seekPlayerTo(sec, autoplay) {
+      lastKnownTime = Math.max(0, Math.floor(sec || 0));
+      const c = getActiveCourse();
+      if (c) {
+        c.lastPositionSec = lastKnownTime;
+        syncCourseToCloud(c);
+      }
+      updateLiveTimeUI(lastKnownTime);
+      updateCompanionOverlayUI();
+      if (playerEngine === 'companion') {
+        if (autoplay && !isPlaying) toggleCompanionPlay();
+        return;
+      }
+      if (ytPlayer && ytReady && typeof ytPlayer.seekTo === 'function') {
+        try {
+          ytPlayer.seekTo(lastKnownTime, true);
+          if (autoplay) ytPlayer.playVideo();
+          return;
+        } catch {}
+      }
+      if (c) {
+        ytPlayer = null;
+        ytReady = false;
+        mountEmbedIframe(c.videoId, lastKnownTime, !!autoplay);
+        if (typeof YT !== 'undefined' && YT.Player) attachYouTubeApiToIframe();
+      }
+    }
+
+    function stopPlaybackAndAudio() {
+      stopCompanionTimer();
+      stopSoundscape();
+      cancelUpNext();
+      isPlaying = false;
+      updatePlayPauseButton();
+      if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === 'function') {
+        try { ytPlayer.pauseVideo(); } catch {}
+      }
+    }
+
+    function triggerUpNext(nextLesson) {
+      if (!state.autoNext || !nextLesson) return;
+      cancelUpNext();
+      const pill = document.getElementById('up-next-pill');
+      document.getElementById('up-next-title').textContent = nextLesson.title;
+      let count = 5;
+      document.getElementById('up-next-sec').textContent = String(count);
+      pill.classList.remove('hidden');
+      upNextTimer = setInterval(() => {
+        count--;
+        document.getElementById('up-next-sec').textContent = String(count);
+        if (count <= 0) {
+          cancelUpNext();
+          selectLesson(nextLesson.id, true);
+        }
+      }, 1000);
+    }
+
+    function cancelUpNext() {
+      if (upNextTimer) { clearInterval(upNextTimer); upNextTimer = null; }
+      document.getElementById('up-next-pill').classList.add('hidden');
+    }
+
+    function handlePlaybackTick(now) {
+      updateLiveTimeUI(now);
+      const c = getActiveCourse();
+      if (!c || !c.lessons.length) return;
+      c.lastPositionSec = now;
+      const idx = c.lessons.findIndex(l => l.id === state.activeLessonId);
+      if (idx === -1) return;
+      const bounds = getLessonBounds(c, idx);
+
+      if (state.loopLesson && isPlaying && now >= bounds.end) {
+        seekPlayerTo(bounds.start, true);
+        return;
+      }
+
+      if (isPlaying && now >= bounds.end - 1) {
+        const cur = c.lessons[idx];
+        if (state.autoTrack && !cur.completed) {
+          cur.completed = true;
+          syncCourseToCloud(c);
+          renderLearnHeaderAndTabs();
+          renderCurriculum();
+          updateNavBadges();
+          checkCourseCelebration(c);
+          showToast(`Completed: ${cur.title}`, 'success');
+          if (c.lessons[idx + 1]) triggerUpNext(c.lessons[idx + 1]);
+        }
+      }
+    }
+
+    function startPlayerPolling() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        if (playerEngine === 'companion' || state.currentView !== 'learn') return;
+        if (!ytPlayer || !ytReady || typeof ytPlayer.getCurrentTime !== 'function') return;
+        const now = Math.floor(ytPlayer.getCurrentTime() || 0);
+        lastKnownTime = now;
+        handlePlaybackTick(now);
+      }, 1000);
+    }
+
+    function updateLiveTimeUI(sec) {
+      document.getElementById('player-time-live').textContent = `Live: ${formatTime(sec)}`;
+      const c = getActiveCourse();
+      if (!c) return;
+      const idx = c.lessons.findIndex(l => l.id === state.activeLessonId);
+      if (idx === -1) return;
+      const bounds = getLessonBounds(c, idx);
+      const pct = Math.min(100, Math.max(0, Math.round(((sec - bounds.start) / bounds.duration) * 100)));
+      document.getElementById('lesson-live-bar').style.width = `${pct}%`;
+      document.getElementById('lesson-live-pct').textContent = `${pct}%`;
+    }
+
+    function updatePlayPauseButton() {
+      document.getElementById('play-pause-label').textContent = isPlaying ? 'Pause' : 'Play';
+      const icon = document.getElementById('play-pause-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+        refreshIcons();
+      }
+    }
+
+    /* ============================================================
+       8. ACTIVE STUDY TIMER & LOCAL-TIME STREAK
+    ============================================================ */
+    let sessionMinutes = 0;
+    setInterval(() => {
+      // Only increment when actively playing and tab is visible
+      if (state.currentView === 'learn' && isPlaying && !document.hidden) {
+        sessionMinutes++;
+        state.totalStudyMinutes++;
+        state.todayStudyMinutes++;
+        const today = getLocalDateKey();
+        if (state.lastStudyDate !== today) {
+          const prev = new Date(state.lastStudyDate + 'T00:00:00');
+          const cur = new Date(today + 'T00:00:00');
+          const diff = Math.round((cur - prev) / 86400000);
+          state.streakDays = diff === 1 ? state.streakDays + 1 : 1;
+          state.lastStudyDate = today;
+          state.todayStudyMinutes = 1;
+        }
+        document.getElementById('session-timer').textContent = `${sessionMinutes}m`;
+        syncPreferencesToCloud();
+      }
+    }, 60000);
+
+    /* ============================================================
+       9. AMBIENT SOUNDSCAPE & POMODORO TIMER
+    ============================================================ */
+    let audioCtx = null, noiseNode = null, gainNode = null, activeOscs = [];
+
+    function stopSoundscape() {
+      if (noiseNode) { try { noiseNode.stop(); noiseNode.disconnect(); } catch {} noiseNode = null; }
+      activeOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch {} });
+      activeOscs = [];
+    }
+
+    function startSoundscape(type) {
+      stopSoundscape();
+      if (type === 'off') return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      gainNode = audioCtx.createGain();
+      const vol = (parseInt(document.getElementById('soundscape-vol').value || 25, 10) / 100) * 0.25;
+      gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gainNode.connect(audioCtx.destination);
+
+      if (type === 'rain' || type === 'brown') {
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < data.length; i++) {
+          const w = Math.random() * 2 - 1;
+          const k = type === 'brown' ? 0.02 : 0.08;
+          data[i] = (lastOut + k * w) / (1 + k);
+          lastOut = data[i];
+          data[i] *= type === 'brown' ? 2.8 : 1.6;
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buf;
+        noiseNode.loop = true;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = type === 'brown' ? 320 : 1200;
+        noiseNode.connect(filter);
+        filter.connect(gainNode);
+        noiseNode.start();
+      } else if (type === 'drone') {
+        [110, 164.81, 220, 277.18].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const og = audioCtx.createGain();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          og.gain.value = 0.08 / (idx + 1);
+          osc.connect(og);
+          og.connect(gainNode);
+          osc.start();
+          activeOscs.push(osc);
+        });
+      }
+    }
+
+    let pomoTotalSec = 1500, pomoRemainingSec = 1500, pomoRunning = false, pomoInterval = null;
+    function updatePomoUI() {
+      document.getElementById('pomo-display').textContent = formatTime(pomoRemainingSec);
+      document.getElementById('pomo-start-btn').textContent = pomoRunning ? 'Pause' : 'Start';
+    }
+    function togglePomo() {
+      if (pomoRunning) { clearInterval(pomoInterval); pomoRunning = false; }
+      else {
+        pomoRunning = true;
+        clearInterval(pomoInterval);
+        pomoInterval = setInterval(() => {
+          if (pomoRemainingSec > 0) { pomoRemainingSec--; updatePomoUI(); }
+          else {
+            clearInterval(pomoInterval); pomoRunning = false; updatePomoUI();
+            showToast('Focus session complete! Take a 5-minute break.', 'success');
+            if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+          }
+        }, 1000);
+      }
+      updatePomoUI();
+    }
+
+    /* ============================================================
+       10. UI RENDERING (Themes, Dashboard, Catalog, Learn, Settings)
+    ============================================================ */
+    let dashChart = null;
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    function showToast(msg, type) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'bg-emerald-600 text-white'
+        : type === 'warn' ? 'bg-amber-600 text-white'
+        : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900';
+      el.className = `toast-item pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    let confirmCb = null;
+    function openConfirm(title, body, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-body').textContent = body;
+      confirmCb = cb;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function checkCourseCelebration(course) {
+      if (course.lessons.length > 0 && course.lessons.every(l => l.completed)) {
+        showToast(`🎉 Course Completed: ${course.title}!`, 'success');
+        if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    function applyThemeAndAccent() {
+      const isDark = state.theme === 'youtube-dark' || state.theme === 'midnight-oled';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.documentElement.setAttribute('data-accent', state.accent);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.body.classList.toggle('ambient-on', state.ambientOn);
+
+      document.querySelectorAll('.theme-card-btn').forEach(btn => {
+        const active = btn.getAttribute('data-set-theme') === state.theme;
+        btn.classList.toggle('border-accent', active);
+        btn.classList.toggle('ring-2', active);
+      });
+    }
+
+    function navigate(view) {
+      if (state.currentView === 'learn' && view !== 'learn') {
+        stopPlaybackAndAudio();
+      }
+      state.currentView = view;
+      if (view !== 'learn') state.focusMode = false;
+      closeMobileNav();
+      renderShell();
+
+      if (view === 'dashboard') renderDashboard();
+      else if (['courses', 'in-progress', 'completed'].includes(view)) renderCatalog(view);
+      else if (view === 'create') renderCreateView();
+      else if (view === 'learn') {
+        if (window.innerWidth < 1024) state.activeTab = 'chapters';
+        else if (state.activeTab === 'chapters') state.activeTab = 'notes';
+        renderLearnView();
+        loadYouTubeApi();
+        if (ytReady) createOrLoadPlayer(false);
+      }
+      else if (view === 'notes') renderNotesHub();
+      else if (view === 'settings') renderSettingsView();
+    }
+
+    function openCourseToLearn(courseId, lessonId) {
+      const c = state.courses.find(x => x.id === courseId) || state.courses[0];
+      if (!c) return;
+      state.activeCourseId = c.id;
+      c.lastAccessedAt = Date.now();
+      state.activeLessonId = lessonId || c.lastLessonId || (c.lessons[0]?.id) || '';
+      c.lastLessonId = state.activeLessonId;
+      syncCourseToCloud(c);
+      navigate('learn');
+    }
+
+    function renderShell() {
+      applyThemeAndAccent();
+      document.body.classList.toggle('focus-mode', state.focusMode && state.currentView === 'learn');
+
+      const viewMap = {
+        dashboard: 'view-dashboard',
+        courses: 'view-courses',
+        'in-progress': 'view-courses',
+        completed: 'view-courses',
+        create: 'view-create',
+        learn: 'view-learn',
+        notes: 'view-notes',
+        settings: 'view-settings'
+      };
+      document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(viewMap[state.currentView] || 'view-dashboard').classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === state.currentView;
+        btn.className = `nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm font-medium transition ${
+          active ? 'bg-accent-soft font-semibold' : 'text-muted hover:opacity-80'
+        }`;
+      });
+
+      const titles = {
+        dashboard: 'Learning Dashboard',
+        courses: 'My Courses',
+        create: 'Create Course Studio',
+        'in-progress': 'In Progress',
+        completed: 'Completed Courses',
+        notes: 'Notes Hub',
+        settings: 'Settings',
+        learn: getActiveCourse()?.title || 'Course Studio'
+      };
+      document.getElementById('topbar-title').textContent = titles[state.currentView] || 'Chapterly';
+
+      const isLearn = state.currentView === 'learn';
+      document.getElementById('btn-back-from-learn').classList.toggle('hidden', !isLearn);
+      document.getElementById('btn-back-from-learn').classList.toggle('inline-flex', isLearn);
+      document.getElementById('btn-focus-mode').classList.toggle('hidden', !isLearn);
+      document.getElementById('btn-focus-mode').classList.toggle('inline-flex', isLearn);
+      document.getElementById('btn-focus-label').textContent = state.focusMode ? 'Exit Focus' : 'Focus Mode';
+      document.getElementById('btn-resume-top').classList.toggle('hidden', isLearn);
+
+      updateNavBadges();
+      renderNotificationsDropdown();
+      refreshIcons();
+    }
+
+    function updateNavBadges() {
+      let inProg = 0, comp = 0, totalNotes = 0;
+      state.courses.forEach(c => {
+        const p = getCourseProgress(c);
+        if (p.status === 'in-progress') inProg++;
+        if (p.status === 'completed') comp++;
+        c.lessons.forEach(l => {
+          totalNotes += (l.notes || []).length + (l.scratchpad?.trim() ? 1 : 0);
+        });
+      });
+      document.getElementById('nav-badge-all').textContent = String(state.courses.length);
+      document.getElementById('nav-badge-progress').textContent = String(inProg);
+      document.getElementById('nav-badge-completed').textContent = String(comp);
+      document.getElementById('nav-badge-notes').textContent = String(totalNotes);
+    }
+
+    function renderNotificationsDropdown() {
+      const pending = state.courses.filter(c => getCourseProgress(c).status !== 'completed');
+      const dot = document.getElementById('notif-dot');
+      const list = document.getElementById('notif-list');
+      const stalled = pending.filter(isCourseStalled);
+      dot.classList.toggle('hidden', pending.length === 0);
+
+      if (!pending.length) {
+        list.innerHTML = `<div class="text-xs text-muted py-3 text-center">All caught up! No pending courses.</div>`;
+        return;
+      }
+      list.innerHTML = pending.map(c => {
+        const p = getCourseProgress(c);
+        const isSt = isCourseStalled(c);
+        return `
+          <button type="button" data-open-course="${escapeHtml(c.id)}" class="w-full text-left p-2.5 rounded-xl surface-elevated hover:opacity-90 transition flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold truncate">${escapeHtml(c.title)}</span>
+              ${isSt ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold">Stalled</span>' : ''}
+            </div>
+            <div class="text-[11px] text-muted">${p.total - p.done} lessons remaining ${c.dueDate ? `• Due ${escapeHtml(c.dueDate)}` : ''}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDashboard() {
+      document.getElementById('dash-today-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      const goalPct = Math.min(100, Math.round((state.todayStudyMinutes / Math.max(1, state.dailyGoalMinutes)) * 100));
+      document.getElementById('dash-goal-text').textContent = `${state.todayStudyMinutes} / ${state.dailyGoalMinutes} min`;
+      document.getElementById('dash-goal-bar').style.width = `${goalPct}%`;
+
+      // Pending & Due Today strip
+      const pending = state.courses.filter(c => getCourseProgress(c).status !== 'completed').slice(0, 3);
+      const strip = document.getElementById('dash-pending-strip');
+      if (!pending.length) {
+        strip.innerHTML = `<div class="col-span-full text-xs text-muted p-4 rounded-2xl surface-elevated text-center">🎉 You have completed all your courses! Add a new YouTube course below.</div>`;
+      } else {
+        strip.innerHTML = pending.map(c => {
+          const p = getCourseProgress(c);
+          const stalled = isCourseStalled(c);
+          return `
+            <div class="p-3.5 rounded-2xl surface-elevated border flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[11px] font-semibold text-muted">${escapeHtml(c.paceNote || 'Self-paced')}</span>
+                  ${stalled ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold">Stalled 3d+</span>' : (c.dueDate ? `<span class="text-[10px] font-bold text-accent">Due ${escapeHtml(c.dueDate)}</span>` : '')}
+                </div>
+                <h4 class="font-bold text-xs sm:text-sm line-clamp-1">${escapeHtml(c.title)}</h4>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-muted">${p.done}/${p.total} lessons (${p.pct}%)</span>
+                <button type="button" data-open-course="${escapeHtml(c.id)}" class="px-3 py-1 rounded-full bg-accent text-[11px] font-semibold">Continue</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // KPIs
+      let inProg = 0, comp = 0, totalLessons = 0, doneLessons = 0;
+      state.courses.forEach(c => {
+        const p = getCourseProgress(c);
+        if (p.status === 'in-progress') inProg++;
+        if (p.status === 'completed') comp++;
+        totalLessons += p.total;
+        doneLessons += p.done;
+      });
+      document.getElementById('kpi-total-courses').textContent = String(state.courses.length);
+      document.getElementById('kpi-in-progress').textContent = String(inProg);
+      document.getElementById('kpi-completed').textContent = String(comp);
+      document.getElementById('kpi-hours').textContent = `${(state.totalStudyMinutes / 60).toFixed(1)}h`;
+      document.getElementById('kpi-streak').textContent = `${state.streakDays}d`;
+      document.getElementById('kpi-overall-pct').textContent = `${totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0}%`;
+      document.getElementById('dash-lessons-ratio').textContent = `${doneLessons} / ${totalLessons}`;
+
+      // Recent courses
+      const recent = [...state.courses].sort((a, b) => (b.lastAccessedAt || 0) - (a.lastAccessedAt || 0)).slice(0, 4);
+      document.getElementById('dash-recent-courses').innerHTML = recent.map(c => {
+        const p = getCourseProgress(c);
+        return `
+          <div class="rounded-2xl border surface-elevated overflow-hidden flex flex-col hover:border-accent transition">
+            <div class="relative aspect-video bg-zinc-900 cursor-pointer" data-open-course="${escapeHtml(c.id)}">
+              <img src="https://i.ytimg.com/vi/${encodeURIComponent(c.videoId)}/hqdefault.jpg" alt="${escapeHtml(c.title)}" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[10px] font-mono font-semibold">${formatHumanDuration(c.totalDurationSec)}</span>
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-xs sm:text-sm line-clamp-2">${escapeHtml(c.title)}</h4>
+                <p class="text-[11px] text-muted mt-0.5">${escapeHtml(c.channel || 'YouTube')} • ${p.done}/${p.total}</p>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-semibold text-accent">${p.pct}%</span>
+                  <button type="button" data-open-course="${escapeHtml(c.id)}" class="font-semibold hover:underline">Resume →</button>
+                </div>
+                <div class="w-full h-1.5 rounded-full surface-card overflow-hidden">
+                  <div class="h-full bg-accent rounded-full" style="width:${p.pct}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Chart
+      const canvas = document.getElementById('dashboard-progress-chart');
+      if (canvas && typeof Chart !== 'undefined') {
+        if (dashChart) dashChart.destroy();
+        const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1A73E8';
+        dashChart = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: state.courses.slice(0, 6).map(c => c.title.length > 16 ? c.title.slice(0, 16) + '…' : c.title),
+            datasets: [{ label: 'Completion %', data: state.courses.slice(0, 6).map(c => getCourseProgress(c).pct), backgroundColor: accentColor, borderRadius: 8, maxBarThickness: 36 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderCatalog(modeView) {
+      const q = state.catalogSearch.trim().toLowerCase();
+      let list = state.courses.filter(c => {
+        const p = getCourseProgress(c);
+        if (modeView === 'in-progress' && p.status !== 'in-progress') return false;
+        if (modeView === 'completed' && p.status !== 'completed') return false;
+        if (q && !c.title.toLowerCase().includes(q) && !(c.channel || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (state.catalogSort === 'progress') list.sort((a, b) => getCourseProgress(b).pct - getCourseProgress(a).pct);
+      else if (state.catalogSort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
+      else list.sort((a, b) => (b.lastAccessedAt || 0) - (a.lastAccessedAt || 0));
+
+      const grid = document.getElementById('catalog-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full rounded-3xl border border-dashed border-theme p-12 text-center text-xs text-muted">No courses found here yet.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(c => {
+        const p = getCourseProgress(c);
+        return `
+          <article class="rounded-3xl surface-card border overflow-hidden shadow-sm flex flex-col hover:shadow-md transition">
+            <div class="relative aspect-video bg-zinc-900 cursor-pointer" data-open-course="${escapeHtml(c.id)}">
+              <img src="https://i.ytimg.com/vi/${encodeURIComponent(c.videoId)}/hqdefault.jpg" alt="${escapeHtml(c.title)}" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-mono font-semibold">${formatHumanDuration(c.totalDurationSec)}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div class="text-[11px] text-muted mb-1">${escapeHtml(c.channel || 'YouTube')}</div>
+                <h3 class="font-bold text-sm line-clamp-2">${escapeHtml(c.title)}</h3>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="font-semibold text-accent">${p.pct}%</span>
+                    <span class="text-muted">${p.done} / ${p.total} lessons</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full surface-elevated overflow-hidden">
+                    <div class="h-full bg-accent rounded-full" style="width:${p.pct}%"></div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-theme">
+                  <button type="button" data-open-course="${escapeHtml(c.id)}" class="px-3.5 py-1.5 rounded-full bg-accent text-xs font-semibold">${p.done > 0 ? 'Resume' : 'Start Course'}</button>
+                  <button type="button" data-delete-course="${escapeHtml(c.id)}" title="Delete" class="p-1.5 rounded-full hover:bg-red-500/10 text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    /* ============================================================
+       11. LEARN VIEW & MODULE-LEVEL PROGRESS CARDS
+    ============================================================ */
+    function renderLearnView() {
+      const focusDock = document.getElementById('focus-dock');
+      const primary = document.getElementById('learn-primary-col');
+      const curr = document.getElementById('learn-curriculum-col');
+
+      if (state.focusMode) {
+        focusDock.classList.remove('hidden');
+        if (state.focusCurriculumOpen) {
+          primary.className = 'lg:col-span-8 flex flex-col gap-4 min-w-0';
+          curr.className = 'hidden lg:flex lg:col-span-4 flex-col rounded-2xl border surface-card overflow-hidden shadow-sm lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-100px)]';
+        } else {
+          primary.className = 'lg:col-span-10 lg:col-start-2 flex flex-col gap-4 min-w-0';
+          curr.className = 'hidden';
+        }
+      } else {
+        focusDock.classList.add('hidden');
+        primary.className = 'lg:col-span-8 flex flex-col gap-4 min-w-0';
+        curr.className = 'hidden lg:flex lg:col-span-4 flex-col rounded-2xl border surface-card overflow-hidden shadow-sm lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-100px)]';
+      }
+
+      document.getElementById('btn-back-skip').textContent = `-${state.skipSeconds}s`;
+      document.getElementById('btn-fwd-skip').textContent = `+${state.skipSeconds}s`;
+      document.getElementById('speed-select').value = String(state.playbackRate);
+      document.getElementById('btn-loop-lesson').classList.toggle('bg-accent-soft', state.loopLesson);
+
+      renderLearnHeaderAndTabs();
+      renderCurriculum();
+    }
+
+    function renderLearnHeaderAndTabs() {
+      const c = getActiveCourse(), l = getActiveLesson();
+      if (!c || !l) return;
+      const idx = c.lessons.findIndex(x => x.id === l.id);
+      const bounds = getLessonBounds(c, idx);
+
+      document.getElementById('active-module-badge').textContent = l.module || 'Module 1';
+      document.getElementById('active-lesson-index').textContent = `Lesson ${idx + 1} of ${c.lessons.length}`;
+      document.getElementById('active-lesson-range').textContent = `${formatTime(bounds.start)} – ${formatTime(bounds.end)}`;
+      document.getElementById('active-lesson-title').textContent = l.title;
+      document.getElementById('active-lesson-desc-top').textContent = l.description || '';
+      document.getElementById('notes-lesson-name').textContent = l.title;
+      document.getElementById('link-open-yt').href = `https://www.youtube.com/watch?v=${encodeURIComponent(c.videoId)}&t=${l.startSec}s`;
+
+      const compBtn = document.getElementById('btn-toggle-complete');
+      document.getElementById('btn-toggle-complete-label').textContent = l.completed ? 'Completed' : 'Mark Complete';
+      compBtn.className = l.completed
+        ? 'px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition border bg-emerald-600 border-emerald-600 text-white'
+        : 'px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition border border-theme surface-elevated';
+
+      document.getElementById('btn-bookmark-lesson').className = l.bookmarked
+        ? 'p-2 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-500 transition'
+        : 'p-2 rounded-full border border-theme surface-elevated text-muted transition';
+
+      document.querySelectorAll('.workspace-tab').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === state.activeTab;
+        btn.className = `workspace-tab ${btn.getAttribute('data-tab') === 'chapters' ? 'lg:hidden' : ''} px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap flex items-center gap-1.5 ${
+          active ? 'border-accent text-accent' : 'border-transparent text-muted'
+        }`;
+      });
+      ['chapters', 'notes', 'info', 'editor'].forEach(t => {
+        document.getElementById(`tab-panel-${t}`).classList.toggle('hidden', state.activeTab !== t);
+      });
+
+      renderNotesPanel();
+      renderInfoPanel();
+      renderEditorPanel();
+    }
+
+    function buildCurriculumHtml() {
+      const c = getActiveCourse();
+      if (!c) return '';
+      const q = state.lessonSearch.trim().toLowerCase();
+      const modMap = new Map();
+      c.lessons.forEach((l, idx) => {
+        if (state.lessonFilter === 'remaining' && l.completed) return;
+        if (state.lessonFilter === 'completed' && !l.completed) return;
+        if (state.lessonFilter === 'bookmarked' && !l.bookmarked) return;
+        if (q && !l.title.toLowerCase().includes(q)) return;
+        const m = l.module || 'Module 1: Lessons';
+        if (!modMap.has(m)) modMap.set(m, []);
+        modMap.get(m).push({ lesson: l, idx });
+      });
+
+      if (!modMap.size) return `<div class="p-8 text-center text-xs text-muted">No lessons match this filter.</div>`;
+
+      let html = '';
+      modMap.forEach((items, modName) => {
+        const allInMod = c.lessons.filter(l => (l.module || 'Module 1: Lessons') === modName);
+        const doneInMod = allInMod.filter(l => l.completed).length;
+        const modPct = Math.round((doneInMod / allInMod.length) * 100);
+        const modComplete = doneInMod === allInMod.length;
+        let remSec = 0;
+        items.forEach(({ lesson, idx }) => { if (!lesson.completed) remSec += getLessonBounds(c, idx).duration; });
+        const collapsed = !!state.collapsedModules[c.id + '::' + modName];
+
+        html += `
+          <div class="rounded-2xl border border-theme overflow-hidden surface-card">
+            <button type="button" data-toggle-module="${escapeHtml(modName)}" class="w-full p-3 surface-elevated/60 text-left flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${modComplete ? '<span class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0"><svg viewBox="0 0 24 24" class="w-3 h-3 stroke-current fill-none stroke-[3]"><path d="M20 6L9 17l-5-5"/></svg></span>' : ''}
+                  <span class="text-xs font-bold truncate">${escapeHtml(modName)}</span>
+                </div>
+                <i data-lucide="${collapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4 text-muted flex-shrink-0"></i>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-muted">
+                <span>${doneInMod} / ${allInMod.length} lessons (${modPct}%)</span>
+                <span>${modComplete ? 'Completed' : formatHumanDuration(remSec) + ' left'}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full surface-card overflow-hidden">
+                <div class="h-full ${modComplete ? 'bg-emerald-500' : 'bg-accent'} rounded-full transition-all" style="width:${modPct}%"></div>
+              </div>
+            </button>
+            <div class="${collapsed ? 'hidden' : 'flex'} flex-col divide-y divide-zinc-200/50 dark:divide-zinc-800/60">
+        `;
+        items.forEach(({ lesson, idx }) => {
+          const isActive = lesson.id === state.activeLessonId;
+          const bounds = getLessonBounds(c, idx);
+          html += `
+            <div data-lesson-row="${escapeHtml(lesson.id)}" class="flex items-start gap-2.5 px-3 py-2.5 cursor-pointer transition border-l-[3px] ${isActive ? 'bg-accent-soft border-accent' : 'border-transparent hover:opacity-85'}">
+              <button type="button" data-check-lesson="${escapeHtml(lesson.id)}" class="mt-0.5 w-4 h-4 rounded flex-shrink-0 flex items-center justify-center border ${lesson.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-zinc-400'}">
+                ${lesson.completed ? '<svg viewBox="0 0 24 24" class="w-3 h-3 stroke-current fill-none stroke-[3]"><path d="M20 6L9 17l-5-5"/></svg>' : ''}
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-medium leading-snug ${lesson.completed ? 'line-through text-muted' : ''} ${isActive ? 'font-bold text-accent' : ''}">
+                  <span class="font-mono text-[10px] text-muted mr-1">${String(idx + 1).padStart(2, '0')}.</span>${escapeHtml(lesson.title)}
+                </div>
+                <div class="text-[10px] text-muted mt-0.5 font-mono">${formatTime(bounds.start)} – ${formatTime(bounds.end)}</div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      });
+      return html;
+    }
+
+    function renderCurriculum() {
+      const c = getActiveCourse();
+      if (!c) return;
+      const p = getCourseProgress(c);
+      document.getElementById('sidebar-course-title').textContent = c.title;
+      document.getElementById('sidebar-course-meta').textContent = `${c.channel || 'YouTube'} • ${formatHumanDuration(c.totalDurationSec)}`;
+      document.getElementById('progress-pct-text').textContent = `${p.pct}%`;
+      document.getElementById('progress-count-text').textContent = `${p.done} / ${p.total} lessons`;
+      document.getElementById('course-progress-bar').style.width = `${p.pct}%`;
+      document.getElementById('sidebar-course-status-pill').textContent = p.status === 'completed' ? 'Completed' : p.status === 'in-progress' ? 'In Progress' : 'Not Started';
+
+      document.querySelectorAll('.lesson-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === state.lessonFilter;
+        btn.className = `lesson-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${active ? 'bg-accent' : 'surface-elevated text-muted'}`;
+      });
+
+      const html = buildCurriculumHtml();
+      document.getElementById('curriculum-list').innerHTML = html;
+      document.getElementById('mobile-curriculum-mount').innerHTML = html;
+      refreshIcons();
+    }
+
+    function renderNotesPanel() {
+      const l = getActiveLesson();
+      if (!l) return;
+      document.getElementById('lesson-scratchpad').value = l.scratchpad || '';
+      const list = document.getElementById('timestamp-notes-list');
+      const notes = l.notes || [];
+      if (!notes.length) {
+        list.innerHTML = `<div class="text-xs text-muted italic">No timestamped notes yet.</div>`;
+        return;
+      }
+      list.innerHTML = notes.map((n, i) => `
+        <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl surface-elevated border">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <button type="button" data-jump-sec="${n.sec}" class="px-2 py-0.5 rounded-md bg-accent-soft font-mono text-[11px] font-bold flex-shrink-0">${formatTime(n.sec)}</button>
+            <div class="min-w-0 flex-1">
+              ${n.isKey ? '<span class="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 mb-0.5">Key Takeaway</span>' : ''}
+              <p class="text-xs sm:text-sm break-words">${escapeHtml(n.text)}</p>
+            </div>
+          </div>
+          <button type="button" data-del-note="${i}" class="p-1 text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      `).join('');
+      refreshIcons();
+    }
+
+    function renderInfoPanel() {
+      const l = getActiveLesson();
+      if (!l) return;
+      document.getElementById('info-lesson-description').textContent = l.description || '';
+      document.getElementById('info-lesson-objective').textContent = l.objective || '';
+      const list = document.getElementById('lesson-resources-list');
+      const resources = l.resources || [];
+      if (!resources.length) {
+        list.innerHTML = `<div class="text-xs text-muted italic">No saved links yet.</div>`;
+        return;
+      }
+      list.innerHTML = resources.map((r, i) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-elevated border">
+          <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-accent hover:underline truncate flex items-center gap-1.5">
+            <i data-lucide="link" class="w-3.5 h-3.5 flex-shrink-0"></i><span class="truncate">${escapeHtml(r.title)}</span>
+          </a>
+          <button type="button" data-del-res="${i}" class="p-1 text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      `).join('');
+      refreshIcons();
+    }
+
+    function renderEditorPanel() {
+      const l = getActiveLesson();
+      if (!l) return;
+      document.getElementById('edit-lesson-title').value = l.title;
+      document.getElementById('edit-lesson-time').value = formatTime(l.startSec);
+      document.getElementById('edit-lesson-module').value = l.module || 'Module 1';
+      document.getElementById('edit-lesson-objective').value = l.objective || '';
+      document.getElementById('edit-lesson-desc').value = l.description || '';
+    }
+
+    function renderNotesHub() {
+      const q = state.hubNotesSearch.trim().toLowerCase();
+      const rows = [];
+      state.courses.forEach(c => {
+        c.lessons.forEach(l => {
+          (l.notes || []).forEach(n => {
+            if (q && !n.text.toLowerCase().includes(q) && !l.title.toLowerCase().includes(q)) return;
+            rows.push({ courseId: c.id, courseTitle: c.title, lessonId: l.id, lessonTitle: l.title, sec: n.sec, text: n.text });
+          });
+        });
+      });
+      const list = document.getElementById('hub-notes-list');
+      if (!rows.length) {
+        list.innerHTML = `<div class="rounded-3xl border border-dashed border-theme p-12 text-center text-xs text-muted">No timestamped notes saved yet.</div>`;
+        return;
+      }
+      list.innerHTML = rows.map(r => `
+        <div class="rounded-2xl surface-card border p-4 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] text-muted mb-1">${escapeHtml(r.courseTitle)} • ${escapeHtml(r.lessonTitle)}</div>
+            <p class="text-sm">${escapeHtml(r.text)}</p>
+          </div>
+          <button type="button" data-hub-jump="${escapeHtml(r.courseId)}|${escapeHtml(r.lessonId)}|${r.sec}" class="px-3 py-1.5 rounded-full bg-accent-soft font-mono text-xs font-bold flex-shrink-0">${formatTime(r.sec)} →</button>
+        </div>
+      `).join('');
+    }
+
+    function renderSettingsView() {
+      document.getElementById('set-daily-goal').value = String(state.dailyGoalMinutes);
+      document.getElementById('set-reminder-time').value = state.reminderTime;
+      document.getElementById('set-browser-notif').checked = state.browserNotifEnabled;
+      document.getElementById('set-default-engine').value = state.defaultEngine;
+      document.getElementById('set-skip-sec').value = String(state.skipSeconds);
+      document.getElementById('set-default-speed').value = String(state.playbackRate);
+      document.getElementById('set-auto-track').checked = state.autoTrack;
+      document.getElementById('set-auto-next').checked = state.autoNext;
+      document.getElementById('set-ambient').checked = state.ambientOn;
+    }
+
+    function selectLesson(lessonId, shouldSeek) {
+      const c = getActiveCourse();
+      if (!c) return;
+      const l = c.lessons.find(x => x.id === lessonId);
+      if (!l) return;
+      state.activeLessonId = l.id;
+      c.lastLessonId = l.id;
+      syncCourseToCloud(c);
+      renderLearnHeaderAndTabs();
+      renderCurriculum();
+      if (shouldSeek) seekPlayerTo(l.startSec, true);
+    }
+
+    /* ============================================================
+       12. CREATE COURSE STUDIO LOGIC
+    ============================================================ */
+    let convTab = 'ai', draftLessons = [];
+
+    function setConvTab(tab) {
+      convTab = tab;
+      document.querySelectorAll('.conv-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-conv-tab') === tab;
+        btn.className = `conv-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${active ? 'bg-accent' : 'surface-elevated text-muted'}`;
+      });
+      ['ai', 'chapters', 'transcript', 'manual'].forEach(t => {
+        document.getElementById(`conv-panel-${t}`).classList.toggle('hidden', tab !== t);
+      });
+    }
+
+    function renderCreateView() {
+      setConvTab(convTab);
+      updateConvThumbnail();
+      renderDraftLessons();
+    }
+
+    function updateConvThumbnail() {
+      const vid = extractYouTubeId(document.getElementById('conv-url').value);
+      const img = document.getElementById('conv-thumb-img');
+      const ph = document.getElementById('conv-thumb-placeholder');
+      if (vid) {
+        img.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+    }
+
+    async function fetchYouTubeMetadata() {
+      const vid = extractYouTubeId(document.getElementById('conv-url').value);
+      const badge = document.getElementById('conv-fetch-badge');
+      if (!vid) { badge.textContent = 'Enter a valid YouTube URL.'; return; }
+      updateConvThumbnail();
+      badge.textContent = 'Fetching metadata…';
+      try {
+        const resp = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + vid)}`);
+        const data = await resp.json();
+        if (data.title) document.getElementById('conv-title').value = data.title;
+        if (data.author_name) document.getElementById('conv-channel').value = data.author_name;
+        badge.textContent = '✓ Metadata retrieved';
+        showToast('Video title & channel loaded!', 'success');
+      } catch {
+        badge.textContent = 'Enter title & channel manually.';
+      }
+    }
+
+    function renderDraftLessons() {
+      document.getElementById('draft-count').textContent = String(draftLessons.length);
+      const box = document.getElementById('draft-lessons-table');
+      if (!draftLessons.length) {
+        box.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-theme text-center text-xs text-muted">No lessons generated yet. Use AI Auto-Module Generator or Smart Chapters Parser above.</div>`;
+        return;
+      }
+      box.innerHTML = draftLessons.map((l, i) => `
+        <div class="p-3 rounded-2xl surface-elevated border flex flex-col sm:flex-row sm:items-center gap-2">
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="w-6 h-6 rounded-full bg-accent-soft font-mono text-[11px] font-bold flex items-center justify-center">${String(i + 1).padStart(2, '0')}</span>
+            <input data-draft-time="${i}" type="text" value="${formatTime(l.startSec)}" class="w-16 px-2 py-1 rounded-lg surface-card border text-xs font-mono text-center" />
+          </div>
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
+            <input data-draft-mod="${i}" type="text" value="${escapeHtml(l.module)}" class="px-2.5 py-1 rounded-lg surface-card border text-xs text-accent font-semibold" />
+            <input data-draft-title="${i}" type="text" value="${escapeHtml(l.title)}" class="px-2.5 py-1 rounded-lg surface-card border text-xs font-semibold" />
+            <input data-draft-desc="${i}" type="text" value="${escapeHtml(l.description)}" class="px-2.5 py-1 rounded-lg surface-card border text-xs" />
+          </div>
+          <button type="button" data-draft-del="${i}" class="p-1.5 rounded-lg hover:bg-red-500/15 text-muted hover:text-red-500 self-end sm:self-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      `).join('');
+      refreshIcons();
+    }
+
+    function openMobileNav() {
+      document.getElementById('app-sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-mobile-backdrop').classList.remove('hidden');
+    }
+    function closeMobileNav() {
+      document.getElementById('app-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-mobile-backdrop').classList.add('hidden');
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* ============================================================
+       13. EVENT BINDINGS & KEYBOARD SHORTCUTS
+    ============================================================ */
+    function bindEvents() {
+      // Navigation
+      document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => navigate(btn.getAttribute('data-nav'))));
+      document.getElementById('btn-brand-home').addEventListener('click', () => navigate('dashboard'));
+      document.getElementById('btn-sidebar-create').addEventListener('click', () => navigate('create'));
+      document.getElementById('btn-open-mobile-nav').addEventListener('click', openMobileNav);
+      document.getElementById('btn-close-mobile-nav').addEventListener('click', closeMobileNav);
+      document.getElementById('sidebar-mobile-backdrop').addEventListener('click', closeMobileNav);
+      document.getElementById('btn-back-from-learn').addEventListener('click', () => navigate('courses'));
+      document.getElementById('btn-resume-top').addEventListener('click', () => openCourseToLearn(state.activeCourseId));
+      document.getElementById('btn-dash-view-all').addEventListener('click', () => navigate('courses'));
+      document.getElementById('btn-catalog-new').addEventListener('click', () => navigate('create'));
+
+      // Theme & Accent Dropdowns
+      const themeDrop = document.getElementById('theme-dropdown');
+      const notifDrop = document.getElementById('notif-dropdown');
+      document.getElementById('btn-theme-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        notifDrop.classList.add('hidden');
+        themeDrop.classList.toggle('hidden');
+      });
+      document.getElementById('btn-notif-bell').addEventListener('click', (e) => {
+        e.stopPropagation();
+        themeDrop.classList.add('hidden');
+        notifDrop.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => {
+        themeDrop.classList.add('hidden');
+        notifDrop.classList.add('hidden');
+      });
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.getAttribute('data-set-theme');
+          applyThemeAndAccent();
+          syncPreferencesToCloud();
+          if (state.currentView === 'dashboard') renderDashboard();
+        });
+      });
+      document.querySelectorAll('[data-set-accent]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.accent = btn.getAttribute('data-set-accent');
+          applyThemeAndAccent();
+          syncPreferencesToCloud();
+          if (state.currentView === 'dashboard') renderDashboard();
+        });
+      });
+
+      // Browser Notifications opt-in
+      document.getElementById('btn-enable-browser-notif').addEventListener('click', async () => {
+        if (!('Notification' in window)) { showToast('Notifications not supported in this browser.', 'warn'); return; }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          state.browserNotifEnabled = true;
+          syncPreferencesToCloud();
+          showToast('Study reminders enabled!', 'success');
+        }
+      });
+
+      // Auth Modal & Actions
+      const openAuth = () => document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('btn-topbar-auth').addEventListener('click', openAuth);
+      document.getElementById('btn-sidebar-auth').addEventListener('click', openAuth);
+      document.getElementById('btn-banner-signin').addEventListener('click', openAuth);
+      document.getElementById('btn-settings-signin').addEventListener('click', openAuth);
+
+      const doSignOut = async () => {
+        if (auth) await signOut(auth);
+        showToast('Signed out', 'info');
+      };
+      document.getElementById('btn-signout-sidebar').addEventListener('click', doSignOut);
+      document.getElementById('btn-settings-signout').addEventListener('click', doSignOut);
+
+      document.getElementById('btn-google-signin').addEventListener('click', async () => {
+        if (!auth) { showToast('Firebase not configured in this preview. Using Guest Mode.', 'warn'); return; }
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+          document.getElementById('auth-modal').classList.add('hidden');
+          showToast('Signed in with Google!', 'success');
+        } catch (err) {
+          document.getElementById('auth-error-msg').textContent = err.message;
+          document.getElementById('auth-error-msg').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('email-auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!auth) { showToast('Firebase not configured in this preview.', 'warn'); return; }
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-password').value;
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+          document.getElementById('auth-modal').classList.add('hidden');
+          showToast('Signed in!', 'success');
+        } catch (err) {
+          document.getElementById('auth-error-msg').textContent = err.message;
+          document.getElementById('auth-error-msg').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btn-email-signup').addEventListener('click', async () => {
+        if (!auth) { showToast('Firebase not configured in this preview.', 'warn'); return; }
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-password').value;
+        if (!email || pass.length < 6) {
+          document.getElementById('auth-error-msg').textContent = 'Enter a valid email and 6+ character password.';
+          document.getElementById('auth-error-msg').classList.remove('hidden');
+          return;
+        }
+        try {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          document.getElementById('auth-modal').classList.add('hidden');
+          showToast('Account created & synced!', 'success');
+        } catch (err) {
+          document.getElementById('auth-error-msg').textContent = err.message;
+          document.getElementById('auth-error-msg').classList.remove('hidden');
+        }
+      });
+
+      // Modals: Close on Escape or Backdrop Click
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById(btn.getAttribute('data-close-modal')).classList.add('hidden'));
+      });
+      document.querySelectorAll('.app-modal').forEach(modal => {
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+      });
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (typeof confirmCb === 'function') confirmCb();
+        confirmCb = null;
+      });
+
+      // Dashboard Quick Form
+      document.getElementById('dash-quick-convert-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('dash-quick-url').value.trim();
+        navigate('create');
+        if (url) { document.getElementById('conv-url').value = url; fetchYouTubeMetadata(); }
+      });
+
+      // Delegated Course Open / Delete
+      document.addEventListener('click', (e) => {
+        const openEl = e.target.closest('[data-open-course]');
+        if (openEl) { openCourseToLearn(openEl.getAttribute('data-open-course')); return; }
+        const delEl = e.target.closest('[data-delete-course]');
+        if (delEl) {
+          const id = delEl.getAttribute('data-delete-course');
+          if (state.courses.length <= 1) { showToast('Keep at least one course.', 'warn'); return; }
+          openConfirm('Delete Course?', 'This will permanently remove the course and its notes.', () => {
+            state.courses = state.courses.filter(c => c.id !== id);
+            deleteCourseFromCloud(id);
+            if (state.activeCourseId === id) state.activeCourseId = state.courses[0].id;
+            navigate('courses');
+            showToast('Course deleted', 'info');
+          });
+        }
+      });
+
+      // Catalog Search/Sort
+      document.getElementById('catalog-search').addEventListener('input', (e) => { state.catalogSearch = e.target.value; renderCatalog(state.currentView); });
+      document.getElementById('catalog-sort').addEventListener('change', (e) => { state.catalogSort = e.target.value; renderCatalog(state.currentView); });
+
+      // Create Course Studio
+      document.getElementById('conv-url').addEventListener('input', updateConvThumbnail);
+      document.getElementById('btn-fetch-meta').addEventListener('click', fetchYouTubeMetadata);
+      document.querySelectorAll('.conv-tab-btn').forEach(btn => btn.addEventListener('click', () => setConvTab(btn.getAttribute('data-conv-tab'))));
+      document.getElementById('btn-load-sample-chapters').addEventListener('click', () => {
+        document.getElementById('conv-chapters-input').value =
+          '0:00 Introduction & Setup\n12:00 Variables and Data Types\n27:00 Conditional Statements\n45:00 Loops and Iterations\n1:05:00 Functions & Classes\n1:27:00 Practical Project';
+      });
+      document.getElementById('btn-parse-chapters').addEventListener('click', () => {
+        const parsed = parseSmartChapters(document.getElementById('conv-chapters-input').value);
+        if (!parsed.length) { showToast('No valid timestamps found.', 'warn'); return; }
+        draftLessons = parsed;
+        renderDraftLessons();
+        showToast(`Generated ${parsed.length} smart-grouped lessons!`, 'success');
+      });
+      document.getElementById('btn-ai-generate').addEventListener('click', async () => {
+        const title = document.getElementById('conv-title').value.trim();
+        const channel = document.getElementById('conv-channel').value.trim();
+        const dur = parseDurationInput(document.getElementById('conv-total-dur').value) || 3600;
+        const raw = document.getElementById('conv-ai-input').value.trim();
+        if (!title && !raw) { showToast('Enter a course title or paste chapters first.', 'warn'); return; }
+        const st = document.getElementById('ai-gen-status');
+        st.textContent = '✨ Designing logical modules with AI…';
+        try {
+          draftLessons = await generateModulesWithAI(title || 'YouTube Course', channel, dur, raw);
+          renderDraftLessons();
+          st.textContent = `✓ Generated ${draftLessons.length} structured lessons!`;
+          showToast('AI Auto-Modules generated!', 'success');
+        } catch (err) {
+          st.textContent = 'AI unavailable — fell back to Smart Chapters Parser.';
+          if (raw) {
+            draftLessons = parseSmartChapters(raw);
+            renderDraftLessons();
+          }
+          showToast('Used deterministic fallback parser.', 'warn');
+        }
+      });
+      document.getElementById('btn-analyze-transcript').addEventListener('click', () => {
+        const res = analyzeTranscriptText(document.getElementById('conv-transcript-input').value, document.getElementById('conv-target-sections').value);
+        if (!res.length) { showToast('Paste a timestamped transcript.', 'warn'); return; }
+        draftLessons = res;
+        renderDraftLessons();
+      });
+      document.getElementById('btn-man-add').addEventListener('click', () => {
+        const sec = parseTimestampToken(document.getElementById('man-time').value);
+        const title = document.getElementById('man-title').value.trim();
+        const mod = document.getElementById('man-module').value.trim() || 'Module 1: Foundations';
+        const desc = document.getElementById('man-desc').value.trim();
+        if (sec === null || !title) { showToast('Enter a valid start time and title.', 'warn'); return; }
+        draftLessons.push(buildLesson('man-' + Date.now(), mod, title, sec, desc));
+        draftLessons.sort((a, b) => a.startSec - b.startSec);
+        document.getElementById('man-time').value = '';
+        document.getElementById('man-title').value = '';
+        renderDraftLessons();
+      });
+      document.getElementById('btn-draft-clear').addEventListener('click', () => { draftLessons = []; renderDraftLessons(); });
+
+      const draftBox = document.getElementById('draft-lessons-table');
+      draftBox.addEventListener('input', (e) => {
+        const m = e.target.getAttribute('data-draft-mod');
+        if (m !== null) draftLessons[parseInt(m, 10)].module = e.target.value;
+        const t = e.target.getAttribute('data-draft-title');
+        if (t !== null) draftLessons[parseInt(t, 10)].title = e.target.value;
+        const d = e.target.getAttribute('data-draft-desc');
+        if (d !== null) draftLessons[parseInt(d, 10)].description = e.target.value;
+        const s = e.target.getAttribute('data-draft-time');
+        if (s !== null) { const p = parseTimestampToken(e.target.value); if (p !== null) draftLessons[parseInt(s, 10)].startSec = p; }
+      });
+      draftBox.addEventListener('click', (e) => {
+        const dl = e.target.closest('[data-draft-del]');
+        if (dl) { draftLessons.splice(parseInt(dl.getAttribute('data-draft-del'), 10), 1); renderDraftLessons(); }
+      });
+
+      document.getElementById('btn-save-new-course').addEventListener('click', () => {
+        const errEl = document.getElementById('conv-error-msg');
+        errEl.textContent = '';
+        const vid = extractYouTubeId(document.getElementById('conv-url').value);
+        const title = document.getElementById('conv-title').value.trim();
+        if (!vid) { errEl.textContent = 'Paste a valid public YouTube URL.'; return; }
+        if (!title) { errEl.textContent = 'Enter a Course Title.'; return; }
+        if (!draftLessons.length) { errEl.textContent = 'Generate or add at least one lesson.'; return; }
+
+        const lastStart = Math.max(...draftLessons.map(l => l.startSec));
+        const parsedDur = parseDurationInput(document.getElementById('conv-total-dur').value);
+        const newCourse = {
+          id: 'course-' + Date.now(),
+          videoId: vid,
+          title,
+          channel: document.getElementById('conv-channel').value.trim() || 'YouTube',
+          totalDurationSec: parsedDur && parsedDur > lastStart ? parsedDur : lastStart + 600,
+          dueDate: document.getElementById('conv-due-date').value || '',
+          paceNote: document.getElementById('conv-daily-goal').value.trim() || 'Self-paced',
+          lastAccessedAt: Date.now(),
+          lastLessonId: draftLessons[0].id,
+          lastPositionSec: 0,
+          lessons: JSON.parse(JSON.stringify(draftLessons))
+        };
+        state.courses.unshift(newCourse);
+        syncCourseToCloud(newCourse);
+        draftLessons = [];
+        document.getElementById('conv-url').value = '';
+        document.getElementById('conv-title').value = '';
+        openCourseToLearn(newCourse.id);
+        showToast(`Created "${newCourse.title}"!`, 'success');
+      });
+
+      // Focus Mode, Pomodoro, Soundscape
+      document.getElementById('btn-focus-mode').addEventListener('click', () => {
+        state.focusMode = !state.focusMode;
+        renderShell();
+        renderLearnView();
+      });
+      document.getElementById('btn-focus-toggle-curriculum').addEventListener('click', () => {
+        state.focusCurriculumOpen = !state.focusCurriculumOpen;
+        renderLearnView();
+      });
+      document.getElementById('pomo-start-btn').addEventListener('click', togglePomo);
+      document.getElementById('pomo-reset-btn').addEventListener('click', () => {
+        clearInterval(pomoInterval); pomoRunning = false; pomoRemainingSec = pomoTotalSec; updatePomoUI();
+      });
+      document.querySelectorAll('.pomo-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearInterval(pomoInterval); pomoRunning = false;
+          pomoTotalSec = (parseInt(btn.getAttribute('data-pomo-min'), 10) || 25) * 60;
+          pomoRemainingSec = pomoTotalSec; updatePomoUI();
+        });
+      });
+      document.getElementById('soundscape-select').addEventListener('change', (e) => startSoundscape(e.target.value));
+      document.getElementById('soundscape-vol').addEventListener('input', (e) => {
+        if (gainNode && audioCtx) gainNode.gain.setTargetAtTime((parseInt(e.target.value, 10) / 100) * 0.25, audioCtx.currentTime, 0.05);
+      });
+
+      // Player Controls
+      document.querySelectorAll('.engine-btn').forEach(btn => btn.addEventListener('click', () => setPlayerEngine(btn.getAttribute('data-engine'), false)));
+      document.getElementById('btn-retry-embed').addEventListener('click', () => setPlayerEngine('nocookie', false));
+      document.getElementById('btn-cancel-upnext').addEventListener('click', cancelUpNext);
+
+      const togglePlayPause = () => {
+        if (playerEngine === 'companion') { toggleCompanionPlay(); return; }
+        if (ytPlayer && ytReady && typeof ytPlayer.playVideo === 'function') {
+          isPlaying ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
+        }
+      };
+      document.getElementById('btn-play-pause').addEventListener('click', togglePlayPause);
+      document.getElementById('btn-back-skip').addEventListener('click', () => {
+        const cur = (ytPlayer && ytReady) ? ytPlayer.getCurrentTime() : lastKnownTime;
+        seekPlayerTo(Math.max(0, cur - state.skipSeconds), true);
+      });
+      document.getElementById('btn-fwd-skip').addEventListener('click', () => {
+        const cur = (ytPlayer && ytReady) ? ytPlayer.getCurrentTime() : lastKnownTime;
+        seekPlayerTo(cur + state.skipSeconds, true);
+      });
+      document.getElementById('btn-prev-lesson').addEventListener('click', () => {
+        const c = getActiveCourse();
+        const idx = c.lessons.findIndex(l => l.id === state.activeLessonId);
+        if (idx > 0) selectLesson(c.lessons[idx - 1].id, true);
+      });
+      document.getElementById('btn-next-lesson').addEventListener('click', () => {
+        const c = getActiveCourse();
+        const idx = c.lessons.findIndex(l => l.id === state.activeLessonId);
+        if (idx >= 0 && idx < c.lessons.length - 1) selectLesson(c.lessons[idx + 1].id, true);
+      });
+      document.getElementById('speed-select').addEventListener('change', (e) => {
+        state.playbackRate = parseFloat(e.target.value) || 1;
+        syncPreferencesToCloud();
+        if (ytPlayer && ytReady) ytPlayer.setPlaybackRate(state.playbackRate);
+      });
+      document.getElementById('btn-loop-lesson').addEventListener('click', () => { state.loopLesson = !state.loopLesson; renderLearnView(); });
+
+      // Complete & Bookmark
+      document.getElementById('btn-toggle-complete').addEventListener('click', () => {
+        const c = getActiveCourse(), l = getActiveLesson();
+        if (!l) return;
+        l.completed = !l.completed;
+        syncCourseToCloud(c);
+        renderLearnHeaderAndTabs(); renderCurriculum(); updateNavBadges();
+        if (l.completed) checkCourseCelebration(c);
+      });
+      document.getElementById('btn-complete-next').addEventListener('click', () => {
+        const c = getActiveCourse(), l = getActiveLesson();
+        if (!l) return;
+        l.completed = true;
+        const idx = c.lessons.findIndex(x => x.id === l.id);
+        syncCourseToCloud(c); updateNavBadges(); checkCourseCelebration(c);
+        if (idx < c.lessons.length - 1) selectLesson(c.lessons[idx + 1].id, true);
+        else { renderLearnHeaderAndTabs(); renderCurriculum(); }
+      });
+      document.getElementById('btn-bookmark-lesson').addEventListener('click', () => {
+        const c = getActiveCourse(), l = getActiveLesson();
+        if (!l) return;
+        l.bookmarked = !l.bookmarked;
+        syncCourseToCloud(c); renderLearnHeaderAndTabs(); renderCurriculum();
+      });
+
+      // Workspace Tabs
+      document.querySelectorAll('.workspace-tab').forEach(btn => {
+        btn.addEventListener('click', () => { state.activeTab = btn.getAttribute('data-tab'); renderLearnHeaderAndTabs(); });
+      });
+
+      // Notes & Safe Resources
+      const addQuickNote = () => {
+        const input = document.getElementById('quick-note-input');
+        const text = input.value.trim();
+        const c = getActiveCourse(), l = getActiveLesson();
+        if (!text || !l) return;
+        const sec = (ytPlayer && ytReady) ? Math.floor(ytPlayer.getCurrentTime()) : Math.max(lastKnownTime, l.startSec);
+        if (!Array.isArray(l.notes)) l.notes = [];
+        l.notes.push({ sec, text, isKey: document.getElementById('quick-note-key').checked });
+        l.notes.sort((a, b) => a.sec - b.sec);
+        input.value = '';
+        document.getElementById('quick-note-key').checked = false;
+        syncCourseToCloud(c); renderNotesPanel(); updateNavBadges();
+      };
+      document.getElementById('btn-add-quick-note').addEventListener('click', addQuickNote);
+      document.getElementById('quick-note-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addQuickNote(); } });
+      document.getElementById('timestamp-notes-list').addEventListener('click', (e) => {
+        const j = e.target.closest('[data-jump-sec]');
+        if (j) { seekPlayerTo(parseInt(j.getAttribute('data-jump-sec'), 10), true); return; }
+        const d = e.target.closest('[data-del-note]');
+        if (d) {
+          const c = getActiveCourse(), l = getActiveLesson();
+          l.notes.splice(parseInt(d.getAttribute('data-del-note'), 10), 1);
+          syncCourseToCloud(c); renderNotesPanel(); updateNavBadges();
+        }
+      });
+      document.getElementById('lesson-scratchpad').addEventListener('input', (e) => {
+        const c = getActiveCourse(), l = getActiveLesson();
+        if (!l) return;
+        l.scratchpad = e.target.value;
+        syncCourseToCloud(c);
+      });
+      document.getElementById('btn-export-notes').addEventListener('click', () => {
+        const c = getActiveCourse();
+        let md = `# ${c.title}\n\n`;
+        c.lessons.forEach((l, i) => {
+          if (!(l.notes?.length) && !l.scratchpad?.trim()) return;
+          md += `## ${i + 1}. ${l.title}\n`;
+          (l.notes || []).forEach(n => { md += `- **[${formatTime(n.sec)}]** ${n.text}\n`; });
+          if (l.scratchpad?.trim()) md += `\n${l.scratchpad.trim()}\n`;
+          md += '\n';
+        });
+        downloadFile('chapterly-notes.md', md, 'text/markdown');
+      });
+
+      document.getElementById('btn-add-resource').addEventListener('click', () => {
+        const c = getActiveCourse(), l = getActiveLesson();
+        const title = document.getElementById('res-title-input').value.trim();
+        const url = document.getElementById('res-url-input').value.trim();
+        if (!title || !isSafeHttpUrl(url)) { showToast('Enter a title and a valid https:// or http:// URL.', 'warn'); return; }
+        if (!Array.isArray(l.resources)) l.resources = [];
+        l.resources.push({ title, url });
+        document.getElementById('res-title-input').value = '';
+        document.getElementById('res-url-input').value = '';
+        syncCourseToCloud(c); renderInfoPanel();
+      });
+      document.getElementById('lesson-resources-list').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-del-res]');
+        if (del) {
+          const c = getActiveCourse(), l = getActiveLesson();
+          l.resources.splice(parseInt(del.getAttribute('data-del-res'), 10), 1);
+          syncCourseToCloud(c); renderInfoPanel();
+        }
+      });
+
+      // Edit Lesson
+      document.getElementById('edit-lesson-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const c = getActiveCourse(), l = getActiveLesson();
+        const sec = parseTimestampToken(document.getElementById('edit-lesson-time').value);
+        const title = document.getElementById('edit-lesson-title').value.trim();
+        if (!l || !title || sec === null) return;
+        l.title = title; l.startSec = sec;
+        l.module = document.getElementById('edit-lesson-module').value.trim() || 'Module 1';
+        l.objective = document.getElementById('edit-lesson-objective').value.trim();
+        l.description = document.getElementById('edit-lesson-desc').value.trim();
+        c.lessons.sort((a, b) => a.startSec - b.startSec);
+        syncCourseToCloud(c); renderLearnView(); showToast('Lesson updated', 'success');
+      });
+      document.getElementById('btn-delete-lesson').addEventListener('click', () => {
+        const c = getActiveCourse();
+        if (c.lessons.length <= 1) { showToast('Course needs at least 1 lesson.', 'warn'); return; }
+        const i = c.lessons.findIndex(l => l.id === state.activeLessonId);
+        c.lessons.splice(i, 1);
+        state.activeLessonId = c.lessons[Math.max(0, i - 1)].id;
+        syncCourseToCloud(c); renderLearnView();
+      });
+
+      // Curriculum Delegated Clicks (Both Desktop Sidebar & Mobile Chapters Tab)
+      const handleCurriculumClick = (e) => {
+        const mod = e.target.closest('[data-toggle-module]');
+        if (mod) {
+          const key = getActiveCourse().id + '::' + mod.getAttribute('data-toggle-module');
+          state.collapsedModules[key] = !state.collapsedModules[key];
+          renderCurriculum(); return;
+        }
+        const chk = e.target.closest('[data-check-lesson]');
+        if (chk) {
+          e.stopPropagation();
+          const c = getActiveCourse();
+          const l = c.lessons.find(x => x.id === chk.getAttribute('data-check-lesson'));
+          if (l) {
+            l.completed = !l.completed;
+            syncCourseToCloud(c); renderCurriculum(); renderLearnHeaderAndTabs(); updateNavBadges();
+            if (l.completed) checkCourseCelebration(c);
+          }
+          return;
+        }
+        const row = e.target.closest('[data-lesson-row]');
+        if (row) selectLesson(row.getAttribute('data-lesson-row'), true);
+      };
+      document.getElementById('curriculum-list').addEventListener('click', handleCurriculumClick);
+      document.getElementById('mobile-curriculum-mount').addEventListener('click', handleCurriculumClick);
+      document.getElementById('lesson-search-input').addEventListener('input', (e) => { state.lessonSearch = e.target.value; renderCurriculum(); });
+      document.querySelectorAll('.lesson-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.lessonFilter = btn.getAttribute('data-filter'); renderCurriculum(); }));
+
+      // Notes Hub
+      document.getElementById('hub-notes-search').addEventListener('input', (e) => { state.hubNotesSearch = e.target.value; renderNotesHub(); });
+      document.getElementById('hub-notes-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-hub-jump]');
+        if (!btn) return;
+        const [cid, lid, sec] = btn.getAttribute('data-hub-jump').split('|');
+        openCourseToLearn(cid, lid);
+        setTimeout(() => seekPlayerTo(parseInt(sec, 10) || 0, true), 400);
+      });
+      document.getElementById('btn-export-all-notes').addEventListener('click', () => {
+        let md = `# Chapterly — All Notes\n\n`;
+        state.courses.forEach(c => {
+          md += `## ${c.title}\n`;
+          c.lessons.forEach(l => (l.notes || []).forEach(n => { md += `- **[${formatTime(n.sec)}]** (${l.title}) ${n.text}\n`; }));
+          md += '\n';
+        });
+        downloadFile('chapterly-all-notes.md', md, 'text/markdown');
+      });
+
+      // Settings Save & Backup
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.dailyGoalMinutes = Math.max(5, parseInt(document.getElementById('set-daily-goal').value, 10) || 30);
+        state.reminderTime = document.getElementById('set-reminder-time').value || '19:00';
+        state.browserNotifEnabled = document.getElementById('set-browser-notif').checked;
+        state.defaultEngine = document.getElementById('set-default-engine').value;
+        state.skipSeconds = parseInt(document.getElementById('set-skip-sec').value, 10) || 10;
+        state.playbackRate = parseFloat(document.getElementById('set-default-speed').value) || 1;
+        state.autoTrack = document.getElementById('set-auto-track').checked;
+        state.autoNext = document.getElementById('set-auto-next').checked;
+        state.ambientOn = document.getElementById('set-ambient').checked;
+        applyThemeAndAccent();
+        syncPreferencesToCloud();
+        showToast('Preferences saved!', 'success');
+      });
+      document.getElementById('btn-settings-export-all').addEventListener('click', () => {
+        downloadFile('chapterly-backup.json', JSON.stringify({ courses: state.courses }, null, 2), 'application/json');
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const obj = JSON.parse(reader.result);
+            if (Array.isArray(obj.courses) && obj.courses.length) {
+              state.courses = obj.courses;
+              state.courses.forEach(c => syncCourseToCloud(c));
+              navigate('courses');
+              showToast('Workspace imported!', 'success');
+            }
+          } catch { showToast('Invalid JSON file.', 'warn'); }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btn-settings-reset-all').addEventListener('click', () => {
+        openConfirm('Restore Starter Courses?', 'Resets your library to the starter Python & SQL courses.', () => {
+          state.courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+          state.courses.forEach(c => syncCourseToCloud(c));
+          navigate('dashboard');
+          showToast('Starter courses restored', 'info');
+        });
+      });
+
+      // Global Keyboard Shortcuts (Escape for modals + Video shortcuts)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.app-modal').forEach(m => m.classList.add('hidden'));
+          return;
+        }
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (['input', 'textarea', 'select'].includes(tag)) return;
+        if (state.currentView !== 'learn') return;
+
+        if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
+        else if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const cur = (ytPlayer && ytReady) ? ytPlayer.getCurrentTime() : lastKnownTime;
+          seekPlayerTo(Math.max(0, cur - state.skipSeconds), true);
+        }
+        else if (e.key === 'l' || e.key === 'L' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const cur = (ytPlayer && ytReady) ? ytPlayer.getCurrentTime() : lastKnownTime;
+          seekPlayerTo(cur + state.skipSeconds, true);
+        }
+        else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          state.focusMode = !state.focusMode;
+          renderShell(); renderLearnView();
+        }
+      });
+    }
+
+    /* ============================================================
+       14. BOOTSTRAP
+    ============================================================ */
+    bindEvents();
+    updatePomoUI();
+    initFirebase();
+    navigate('dashboard');
+  </script>
+</body>
+</html>

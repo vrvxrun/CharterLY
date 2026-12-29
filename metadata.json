@@ -1,0 +1,6 @@
+{
+  "name": "Chapterly",
+  "description": "Turn any public YouTube video into a structured, trackable course with smart modules, timestamped notes, focus tools, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

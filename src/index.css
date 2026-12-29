@@ -1,0 +1,401 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   CHAPTERLY v2 — APPLE-INSPIRED GLASSMORPHIC DESIGN SYSTEM
+   + LIVING VIDEO-REACTIVE AMBIENT INTERFACE
+   ============================================================ */
+:root {
+  /* Light mode base palette (macOS / visionOS inspired) */
+  --bg-canvas: #F2F4F8;
+  --bg-canvas-elevated: #ECEFF5;
+  --glass-rgb: 255, 255, 255;
+  --glass-elevated-rgb: 245, 247, 251;
+  --glass-opacity: 0.74;
+  --glass-blur: 20px;
+  --border-glass: rgba(15, 23, 42, 0.085);
+  --border-glass-strong: rgba(15, 23, 42, 0.13);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 10px 36px -12px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+
+  --text-primary: #111318;
+  --text-secondary: #5E6676;
+
+  /* Dynamic video-reactive accent & glow tokens (updated smoothly per video) */
+  --accent-rgb: 0, 102, 204;
+  --accent: #0066CC;
+  --accent-hover: #0052A3;
+  --accent-text: #005BB5;
+  --accent-intensity: 0.95;
+  --accent-soft: rgba(var(--accent-rgb), calc(0.13 * var(--accent-intensity)));
+  --accent-ring: rgba(var(--accent-rgb), 0.34);
+
+  --glow-a: rgba(10, 132, 255, 0.22);
+  --glow-b: rgba(94, 92, 230, 0.15);
+  --glow-c: rgba(100, 210, 255, 0.13);
+
+  /* Interface Density tokens */
+  --density-pad: 1.25rem;
+  --density-gap: 1.25rem;
+  --density-row: 0.625rem;
+
+  /* Motion tokens */
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-dur: 220ms;
+}
+
+html.dark {
+  --bg-canvas: #0A0B0F;
+  --bg-canvas-elevated: #12141B;
+  --glass-rgb: 22, 24, 31;
+  --glass-elevated-rgb: 34, 37, 47;
+  --border-glass: rgba(255, 255, 255, 0.09);
+  --border-glass-strong: rgba(255, 255, 255, 0.15);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 16px 44px -16px rgba(0, 0, 0, 0.65), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
+
+  --text-primary: #F4F5F7;
+  --text-secondary: #98A0B0;
+  --accent-text: #60A5FA;
+}
+
+html[data-density="compact"] {
+  --density-pad: 0.9rem;
+  --density-gap: 0.85rem;
+  --density-row: 0.42rem;
+}
+
+html[data-density="comfortable"] {
+  --density-pad: 1.25rem;
+  --density-gap: 1.15rem;
+  --density-row: 0.6rem;
+}
+
+html[data-density="spacious"] {
+  --density-pad: 1.6rem;
+  --density-gap: 1.5rem;
+  --density-row: 0.82rem;
+}
+
+html[data-motion="reduced"] {
+  --motion-dur: 0ms;
+}
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 400ms var(--ease-glass), color 250ms ease;
+}
+
+.font-mono, code, kbd, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Living full-viewport ambient backdrop driven by video thumbnail palette */
+.living-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 700ms var(--ease-glass);
+}
+
+html.ambient-enabled .living-backdrop {
+  opacity: 1;
+}
+
+.living-backdrop::before,
+.living-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  filter: blur(88px);
+  transition: background 900ms var(--ease-glass), opacity 700ms var(--ease-glass);
+}
+
+.living-backdrop::before {
+  background:
+    radial-gradient(ellipse 48% 44% at 18% 16%, var(--glow-a), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 86% 24%, var(--glow-b), transparent 72%);
+  opacity: calc(0.88 * var(--accent-intensity));
+}
+
+.living-backdrop::after {
+  background:
+    radial-gradient(ellipse 52% 46% at 52% 90%, var(--glow-c), transparent 74%),
+    radial-gradient(ellipse 36% 36% at 72% 62%, var(--glow-a), transparent 78%);
+  opacity: calc(0.55 * var(--accent-intensity));
+}
+
+html.motion-on:not([data-motion="reduced"]).ambient-enabled .living-backdrop::before {
+  animation: livingDriftA 22s ease-in-out infinite alternate;
+}
+html.motion-on:not([data-motion="reduced"]).ambient-enabled .living-backdrop::after {
+  animation: livingDriftB 26s ease-in-out infinite alternate;
+}
+
+@keyframes livingDriftA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2%, 2.5%, 0) scale(1.06); }
+}
+@keyframes livingDriftB {
+  0% { transform: translate3d(0, 0, 0) scale(1.02); }
+  100% { transform: translate3d(-2%, -2%, 0) scale(0.98); }
+}
+
+/* Frosted Glass Surfaces */
+.surface-app {
+  background-color: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+.surface-card {
+  background-color: rgba(var(--glass-rgb), var(--glass-opacity));
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+  border-color: var(--border-glass);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  transition: background-color var(--motion-dur) var(--ease-glass),
+              border-color var(--motion-dur) var(--ease-glass),
+              box-shadow var(--motion-dur) var(--ease-glass);
+}
+
+.surface-elevated {
+  background-color: rgba(var(--glass-elevated-rgb), calc(var(--glass-opacity) * 0.88));
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(1.3);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(1.3);
+  border-color: var(--border-glass);
+}
+
+.surface-topbar {
+  background-color: rgba(var(--glass-rgb), clamp(0.62, var(--glass-opacity), 0.90));
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(1.55);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.15)) saturate(1.55);
+  border-color: var(--border-glass);
+}
+
+.surface-sidebar {
+  background-color: rgba(var(--glass-rgb), clamp(0.58, calc(var(--glass-opacity) - 0.04), 0.88));
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.2)) saturate(1.5);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.2)) saturate(1.5);
+  border-color: var(--border-glass);
+}
+
+.surface-modal {
+  background-color: rgba(var(--glass-rgb), clamp(0.84, calc(var(--glass-opacity) + 0.14), 0.96));
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(1.6);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(1.6);
+  border-color: var(--border-glass-strong);
+  box-shadow: var(--glass-highlight), 0 28px 64px -20px rgba(0, 0, 0, 0.36);
+}
+
+.border-theme { border-color: var(--border-glass); }
+.text-primary { color: var(--text-primary); }
+.text-muted { color: var(--text-secondary); }
+
+.bg-accent {
+  background-color: var(--accent);
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px -2px rgba(var(--accent-rgb), 0.45);
+  transition: background-color 220ms ease, transform 160ms var(--ease-glass), box-shadow 220ms ease;
+}
+.bg-accent:hover {
+  background-color: var(--accent-hover);
+  box-shadow: 0 4px 14px -2px rgba(var(--accent-rgb), 0.55);
+}
+.bg-accent-soft {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  transition: background-color 450ms ease, color 450ms ease;
+}
+.text-accent {
+  color: var(--accent-text);
+  transition: color 450ms ease;
+}
+.border-accent {
+  border-color: var(--accent);
+  transition: border-color 450ms ease;
+}
+.focus-accent:focus,
+.ring-accent:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  border-color: var(--accent);
+}
+
+.btn-danger {
+  background-color: #FF3B30;
+  color: #FFFFFF;
+}
+.btn-danger:hover {
+  background-color: #E02D22;
+}
+
+/* Video-reactive local glow halo directly around the active player */
+.player-halo {
+  position: absolute;
+  inset: -26px;
+  z-index: 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 22% 24%, var(--glow-a), transparent 58%),
+    radial-gradient(circle at 82% 38%, var(--glow-b), transparent 60%),
+    radial-gradient(circle at 48% 88%, var(--glow-c), transparent 62%);
+  filter: blur(46px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms var(--ease-glass), background 900ms var(--ease-glass), inset 400ms var(--ease-glass);
+}
+
+html.ambient-enabled .player-halo {
+  opacity: calc(0.95 * var(--accent-intensity));
+}
+
+.focus-active .player-halo {
+  inset: -38px;
+  filter: blur(60px);
+}
+
+.player-aspect {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #08090C;
+  box-shadow: 0 18px 48px -18px rgba(0, 0, 0, 0.45);
+}
+.player-aspect > iframe,
+.player-aspect > .player-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Sticky mobile player */
+@media (max-width: 1023px) {
+  .mobile-sticky-player {
+    position: sticky;
+    top: calc(56px + env(safe-area-inset-top));
+    z-index: 20;
+    padding-bottom: 6px;
+  }
+}
+
+/* Mobile bottom-nav safe clearance (screens < 768px) */
+@media (max-width: 767px) {
+  .mobile-content-pad {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Smooth safe-area header offset */
+.safe-top-pad {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Density helper */
+.card-pad {
+  padding: var(--density-pad);
+}
+.density-gap {
+  gap: var(--density-gap);
+}
+
+/* Clean notepad prose formatting inside contentEditable editor */
+.notepad-editor {
+  min-height: 360px;
+  outline: none;
+  line-height: 1.72;
+  color: var(--text-primary);
+}
+.notepad-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-secondary);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.notepad-editor h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0.85em 0 0.35em;
+}
+.notepad-editor h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0.75em 0 0.28em;
+}
+.notepad-editor ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.4em 0;
+}
+.notepad-editor ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.4em 0;
+}
+.notepad-editor li {
+  margin: 0.18em 0;
+}
+.notepad-editor mark {
+  background-color: rgba(250, 204, 21, 0.38);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+html.dark .notepad-editor mark {
+  background-color: rgba(250, 204, 21, 0.28);
+}
+
+/* Range slider polish */
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+/* Micro animations */
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-enter {
+  animation: toastSlideIn 220ms var(--ease-glass) forwards;
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+html.motion-on:not([data-motion="reduced"]) .page-enter {
+  animation: pageEnter 240ms var(--ease-glass) forwards;
+}
+
+/* Subtle Apple-style scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(128, 134, 146, 0.28); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128, 134, 146, 0.48); }

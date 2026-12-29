@@ -1,0 +1,394 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasValidPhotoUrl(data) {
+      return !('photoURL' in data)
+        || (data.photoURL is string
+          && data.photoURL.size() <= 1024
+          && (data.photoURL == '' || data.photoURL.matches('^https://.*')));
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints (create + update safe)
+    // ---------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && hasValidPhotoUrl(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'appearance', 'defaultEngine',
+          'dailyGoalMinutes', 'reminderTime', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'appearance', 'dynamicTheme', 'ambientOn',
+          'accentIntensity', 'glassOpacity', 'blurIntensity', 'density',
+          'animationsEnabled', 'reducedMotion',
+          'defaultEngine', 'playbackRate', 'defaultQuality', 'autoNext',
+          'showSubtitles', 'resumePlayback', 'rememberPosition', 'skipSeconds',
+          'defaultGenerationMode', 'autoTrack', 'progressTracking',
+          'showObjectives', 'defaultNoteBehavior', 'dailyGoalMinutes', 'reminderTime',
+          'notifCourseProgress', 'notifLessonComplete', 'notifStudyReminders',
+          'notifStreaks', 'notifGeneral', 'notifSound', 'notifFrequency', 'browserNotifEnabled',
+          'soundscapeType', 'soundscapeVolume',
+          'streakDays', 'lastStudyDate', 'todayStudyMinutes', 'totalStudyMinutes',
+          'activeCourseId', 'activeLessonId', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.appearance is string
+        && data.appearance in ['light', 'dark', 'system']
+        && (!('dynamicTheme' in data) || data.dynamicTheme is bool)
+        && (!('ambientOn' in data) || data.ambientOn is bool)
+        && (!('accentIntensity' in data) || (data.accentIntensity is int && data.accentIntensity >= 40 && data.accentIntensity <= 130))
+        && (!('glassOpacity' in data) || (data.glassOpacity is int && data.glassOpacity >= 50 && data.glassOpacity <= 96))
+        && (!('blurIntensity' in data) || (data.blurIntensity is int && data.blurIntensity >= 8 && data.blurIntensity <= 36))
+        && (!('density' in data) || (data.density is string && data.density in ['compact', 'comfortable', 'spacious']))
+        && (!('animationsEnabled' in data) || data.animationsEnabled is bool)
+        && (!('reducedMotion' in data) || data.reducedMotion is bool)
+        && data.defaultEngine is string
+        && data.defaultEngine in ['nocookie', 'standard']
+        && (!('playbackRate' in data) || ((data.playbackRate is int || data.playbackRate is float) && data.playbackRate >= 0.5 && data.playbackRate <= 3))
+        && (!('defaultQuality' in data) || (data.defaultQuality is string && data.defaultQuality in ['auto', 'hd1080', 'hd720', 'large']))
+        && (!('autoNext' in data) || data.autoNext is bool)
+        && (!('showSubtitles' in data) || data.showSubtitles is bool)
+        && (!('resumePlayback' in data) || data.resumePlayback is bool)
+        && (!('rememberPosition' in data) || data.rememberPosition is bool)
+        && (!('skipSeconds' in data) || (data.skipSeconds is int && data.skipSeconds in [5, 10, 15]))
+        && (!('defaultGenerationMode' in data) || (data.defaultGenerationMode is string && data.defaultGenerationMode in ['auto', 'manual']))
+        && (!('autoTrack' in data) || data.autoTrack is bool)
+        && (!('progressTracking' in data) || data.progressTracking is bool)
+        && (!('showObjectives' in data) || data.showObjectives is bool)
+        && (!('defaultNoteBehavior' in data) || (data.defaultNoteBehavior is string && data.defaultNoteBehavior in ['timestamped', 'freeform']))
+        && data.dailyGoalMinutes is int
+        && data.dailyGoalMinutes >= 5
+        && data.dailyGoalMinutes <= 480
+        && data.reminderTime is string
+        && data.reminderTime.size() == 5
+        && data.reminderTime.matches('^\\d{2}:\\d{2}$')
+        && (!('notifCourseProgress' in data) || data.notifCourseProgress is bool)
+        && (!('notifLessonComplete' in data) || data.notifLessonComplete is bool)
+        && (!('notifStudyReminders' in data) || data.notifStudyReminders is bool)
+        && (!('notifStreaks' in data) || data.notifStreaks is bool)
+        && (!('notifGeneral' in data) || data.notifGeneral is bool)
+        && (!('notifSound' in data) || data.notifSound is bool)
+        && (!('notifFrequency' in data) || (data.notifFrequency is string && data.notifFrequency in ['instant', 'digest', 'muted']))
+        && (!('browserNotifEnabled' in data) || data.browserNotifEnabled is bool)
+        && (!('soundscapeType' in data) || (data.soundscapeType is string && data.soundscapeType in ['off', 'rain', 'brown', 'drone']))
+        && (!('soundscapeVolume' in data) || (data.soundscapeVolume is int && data.soundscapeVolume >= 0 && data.soundscapeVolume <= 100))
+        && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000))
+        && (!('lastStudyDate' in data) || (data.lastStudyDate is string && data.lastStudyDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        && (!('todayStudyMinutes' in data) || (data.todayStudyMinutes is int && data.todayStudyMinutes >= 0 && data.todayStudyMinutes <= 1440))
+        && (!('totalStudyMinutes' in data) || (data.totalStudyMinutes is int && data.totalStudyMinutes >= 0 && data.totalStudyMinutes <= 10000000))
+        && (!('activeCourseId' in data) || (data.activeCourseId is string && data.activeCourseId.size() <= 128))
+        && (!('activeLessonId' in data) || (data.activeLessonId is string && data.activeLessonId.size() <= 128))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data, userId, courseId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'videoId', 'title', 'channel',
+          'totalDurationSec', 'dueDate', 'paceNote', 'archived',
+          'lastAccessedAt', 'lastLessonId', 'lastPositionSec',
+          'lessons', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'videoId', 'title', 'channel', 'description',
+          'totalDurationSec', 'dueDate', 'paceNote', 'archived', 'sourceMode',
+          'createdAtMs', 'lastAccessedAt', 'lastLessonId', 'lastPositionSec',
+          'objectives', 'lessons', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id is string
+        && data.id == courseId
+        && data.videoId is string
+        && data.videoId.size() == 11
+        && data.videoId.matches('^[a-zA-Z0-9_\\-]{11}$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 260
+        && data.channel is string
+        && data.channel.size() <= 160
+        && (!('description' in data) || (data.description is string && data.description.size() <= 12000))
+        && data.totalDurationSec is int
+        && data.totalDurationSec >= 0
+        && data.totalDurationSec <= 172800
+        && data.dueDate is string
+        && data.dueDate.size() <= 10
+        && (data.dueDate == '' || data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && data.paceNote is string
+        && data.paceNote.size() <= 120
+        && data.archived is bool
+        && (!('sourceMode' in data) || (data.sourceMode is string && data.sourceMode in ['chapters', 'transcript', 'syllabus', 'manual']))
+        && (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs >= 0))
+        && data.lastAccessedAt is int
+        && data.lastAccessedAt >= 0
+        && data.lastLessonId is string
+        && data.lastLessonId.size() <= 128
+        && data.lastPositionSec is int
+        && data.lastPositionSec >= 0
+        && data.lastPositionSec <= 172800
+        && (!('objectives' in data) || (data.objectives is list && data.objectives.size() <= 40))
+        && data.lessons is list
+        && data.lessons.size() >= 1
+        && data.lessons.size() <= 200
+        && data.lessons[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRichNote(data, userId, noteId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'title', 'html', 'courseId', 'lessonId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'title', 'html', 'courseId', 'lessonId', 'timestampSec', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id is string
+        && data.id == noteId
+        && data.title is string
+        && data.title.size() <= 200
+        && data.html is string
+        && data.html.size() <= 45000
+        && data.courseId is string
+        && data.courseId.size() <= 128
+        && data.lessonId is string
+        && data.lessonId.size() <= 128
+        && (!('timestampSec' in data) || data.timestampSec == null || (data.timestampSec is int && data.timestampSec >= 0 && data.timestampSec <= 172800))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, userId, notifId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'title', 'description', 'category', 'read', 'createdAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'title', 'description', 'category', 'read', 'courseId', 'lessonId', 'createdAtMs', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id is string
+        && data.id == notifId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.description is string
+        && data.description.size() <= 600
+        && data.category is string
+        && data.category in ['progress', 'lesson', 'reminder', 'streak', 'general']
+        && data.read is bool
+        && (!('courseId' in data) || (data.courseId is string && data.courseId.size() <= 128))
+        && (!('lessonId' in data) || (data.lessonId is string && data.lessonId.size() <= 128))
+        && data.createdAtMs is int
+        && data.createdAtMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudySession(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'courseId', 'lessonId',
+          'dateKey', 'durationSec', 'source', 'recordedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'courseId', 'lessonId',
+          'dateKey', 'durationSec', 'source', 'recordedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.id is string
+        && data.id == sessionId
+        && data.courseId is string
+        && data.courseId.size() <= 128
+        && data.lessonId is string
+        && data.lessonId.size() <= 128
+        && data.dateKey is string
+        && data.dateKey.size() == 10
+        && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.durationSec is int
+        && data.durationSec >= 10
+        && data.durationSec <= 14400
+        && data.source is string
+        && data.source == 'youtube_player'
+        && data.recordedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Private User Profile (PII strictly owner-only)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // User Preferences
+      match /settings/preferences {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isOwner(userId)
+          && isValidPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isOwner(userId)
+          && isValidPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isOwner(userId);
+      }
+
+      // User Courses
+      match /courses/{courseId} {
+        allow get: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourse(incoming(), userId, courseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(courseId)
+          && isOwner(userId)
+          && isValidCourse(incoming(), userId, courseId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'channel', 'videoId', 'description', 'totalDurationSec',
+            'dueDate', 'paceNote', 'archived', 'sourceMode', 'createdAtMs',
+            'lastAccessedAt', 'lastLessonId', 'lastPositionSec', 'objectives',
+            'lessons', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
+      }
+
+      // Rich Notes Workspace
+      match /richNotes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidRichNote(incoming(), userId, noteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidRichNote(incoming(), userId, noteId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'html', 'courseId', 'lessonId', 'timestampSec', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+
+      // Persistent Notifications
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(notifId)
+          && isOwner(userId)
+          && isValidNotification(incoming(), userId, notifId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(notifId)
+          && isOwner(userId)
+          && isValidNotification(incoming(), userId, notifId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+
+      // Study Sessions (append-only active watch telemetry)
+      match /studySessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidStudySession(incoming(), userId, sessionId)
+          && incoming().recordedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+    }
+  }
+}

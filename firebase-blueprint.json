@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile (owner-only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "All Chapterly v2 appearance, playback, learning, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "appearance": { "type": "string", "enum": ["light", "dark", "system"] },
+        "dynamicTheme": { "type": "boolean" },
+        "ambientOn": { "type": "boolean" },
+        "accentIntensity": { "type": "integer" },
+        "glassOpacity": { "type": "integer" },
+        "blurIntensity": { "type": "integer" },
+        "density": { "type": "string", "enum": ["compact", "comfortable", "spacious"] },
+        "animationsEnabled": { "type": "boolean" },
+        "reducedMotion": { "type": "boolean" },
+        "defaultEngine": { "type": "string", "enum": ["nocookie", "standard"] },
+        "playbackRate": { "type": "number" },
+        "defaultQuality": { "type": "string", "enum": ["auto", "hd1080", "hd720", "large"] },
+        "autoNext": { "type": "boolean" },
+        "showSubtitles": { "type": "boolean" },
+        "resumePlayback": { "type": "boolean" },
+        "rememberPosition": { "type": "boolean" },
+        "skipSeconds": { "type": "integer" },
+        "defaultGenerationMode": { "type": "string", "enum": ["auto", "manual"] },
+        "autoTrack": { "type": "boolean" },
+        "progressTracking": { "type": "boolean" },
+        "showObjectives": { "type": "boolean" },
+        "defaultNoteBehavior": { "type": "string", "enum": ["timestamped", "freeform"] },
+        "dailyGoalMinutes": { "type": "integer" },
+        "reminderTime": { "type": "string" },
+        "notifCourseProgress": { "type": "boolean" },
+        "notifLessonComplete": { "type": "boolean" },
+        "notifStudyReminders": { "type": "boolean" },
+        "notifStreaks": { "type": "boolean" },
+        "notifGeneral": { "type": "boolean" },
+        "notifSound": { "type": "boolean" },
+        "notifFrequency": { "type": "string", "enum": ["instant", "digest", "muted"] },
+        "browserNotifEnabled": { "type": "boolean" },
+        "soundscapeType": { "type": "string", "enum": ["off", "rain", "brown", "drone"] },
+        "soundscapeVolume": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastStudyDate": { "type": "string" },
+        "todayStudyMinutes": { "type": "integer" },
+        "totalStudyMinutes": { "type": "integer" },
+        "activeCourseId": { "type": "string" },
+        "activeLessonId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "appearance", "defaultEngine", "dailyGoalMinutes", "reminderTime", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "User-created YouTube course with description, objectives, and lessons.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "videoId": { "type": "string" },
+        "title": { "type": "string" },
+        "channel": { "type": "string" },
+        "description": { "type": "string" },
+        "totalDurationSec": { "type": "integer" },
+        "dueDate": { "type": "string" },
+        "paceNote": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "sourceMode": { "type": "string", "enum": ["chapters", "transcript", "syllabus", "manual"] },
+        "createdAtMs": { "type": "integer" },
+        "lastAccessedAt": { "type": "integer" },
+        "lastLessonId": { "type": "string" },
+        "lastPositionSec": { "type": "integer" },
+        "objectives": { "type": "array" },
+        "lessons": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "videoId", "title", "lessons", "createdAt", "updatedAt"]
+    },
+    "RichNoteDoc": {
+      "title": "RichNoteDoc",
+      "description": "Desktop notepad entry associated optionally with a course and lesson.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "html": { "type": "string" },
+        "courseId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "timestampSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "html", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Persistent user notification with read/unread lifecycle.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["progress", "lesson", "reminder", "streak", "general"] },
+        "read": { "type": "boolean" },
+        "courseId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "description", "category", "read", "createdAtMs", "createdAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Recorded active YouTube playback duration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "courseId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "source": { "type": "string" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "courseId", "lessonId", "dateKey", "durationSec", "source", "recordedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" } },
+    "/users/{userId}/settings/preferences": { "schema": { "$ref": "#/entities/UserPreferences" } },
+    "/users/{userId}/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" } },
+    "/users/{userId}/richNotes/{noteId}": { "schema": { "$ref": "#/entities/RichNoteDoc" } },
+    "/users/{userId}/notifications/{notifId}": { "schema": { "$ref": "#/entities/AppNotification" } },
+    "/users/{userId}/studySessions/{sessionId}": { "schema": { "$ref": "#/entities/StudySession" } }
+  }
+}

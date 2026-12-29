@@ -1,0 +1,2625 @@
+
+
+
+TXT icon
+CHAPTERLY_AI_STUDIO_ONE_PROMPT
+################################################################################
+# CHAPTERLY — COMPLETE AI STUDIO MASTER PROMPT & FULL SOURCE CODE PACKAGE
+# Generated: December 23, 2026
+# Purpose: One single self-contained prompt/file containing ALL chat decisions,
+#          architecture audit, product specs, bug fixes, instructions, and
+#          the complete integrated source code (all 20 project files).
+#
+# HOW TO USE IN GOOGLE AI STUDIO:
+# 1. Open Google AI Studio -> Build mode (https://aistudio.google.com/apps)
+#    (Or open standard AI Studio chat/prompt if you just want code output).
+# 2. Either paste this ENTIRE file into the prompt box, OR click "+" to attach
+#    this file (`CHAPTERLY_AI_STUDIO_ONE_PROMPT.txt`) and paste the short
+#    instruction from Part 1 right into the prompt box.
+# 3. NEVER paste your real GEMINI_API_KEY into the prompt or client-side code.
+#    In Build mode, AI Studio injects GEMINI_API_KEY automatically as a
+#    server-side secret (Settings -> Secrets).
+################################################################################
+
+================================================================================
+PART 1 — MASTER INSTRUCTION FOR GOOGLE AI STUDIO (BUILD / IMPLEMENT NOW)
+================================================================================
+
+You are a senior full-stack engineer, UI/UX designer, database architect, and QA
+specialist. I am giving you my COMPLETE existing **Chapterly** project (formerly
+TubeCourse), along with every requirement and design decision from our planning
+sessions.
+
+**DO NOT discard my existing application or build an unrelated generic template.**
+Inspect EVERY section and EVERY file in Part 5 below first, understand what is
+already built and working, and transform it into a **complete, polished,
+production-ready full-stack web application** that runs live on HTTPS inside
+Google AI Studio Build mode (and can also be exported as a Node.js app).
+
+### Critical Platform / Architecture Rule for AI Studio Build Mode
+- Google AI Studio Build mode provides a Node.js server-side runtime, npm
+  packages, server-side Secrets (`GEMINI_API_KEY`), automatic **Firebase
+  Authentication (Google Sign-In & Email/Password)** + **Cloud Firestore**
+  (note: Google Cloud Starter Tier supports Google Sign-In, email/password,
+  and anonymous sign-in — it does NOT support Firebase Storage, custom domains,
+  or IAM-dependent Firebase Admin SDK calls without upgrading).
+- **If building inside AI Studio Build mode (recommended live deployment):**
+  - Keep **ALL Gemini API calls strictly server-side** using `process.env.GEMINI_API_KEY`
+    (never expose keys in browser JS, HTML, or logs).
+  - Use the server-side Express 5 API architecture provided below
+    (`GET /api/health`, `GET /api/youtube/metadata`, `POST /api/course/generate`,
+    plus auth/sync routes).
+  - For persistence & auth: either (a) use **Firebase Auth (Google Sign-In +
+    Email/Password) + Cloud Firestore** scoped strictly per `request.auth.uid`
+    (best for AI Studio Starter Tier & Cloud Run where local SQLite files do
+    NOT persist across scale-to-zero restarts!), OR (b) keep the existing
+    `node:sqlite` + `scrypt`/cookie auth for persistent-disk local/VPS hosting
+    — keep Guest Mode (`localStorage` / `IndexedDB`) working seamlessly offline
+    in both cases!
+  - Let the browser load/render the UI cleanly while serving `/api/*` from the
+    same origin.
+
+### Active Gemini API Rules (December 2026)
+- Use the official `@google/genai` SDK (already in `package.json`: `^3.12.0`).
+- **Default active models:** `gemini-3.8-flash` (primary, free-tier eligible)
+  with fallbacks `gemini-3.6-flash` and `gemini-3.5-flash-lite` — OR upgrade
+  primary to `gemini-4-hydrogen` if appropriate/available on the user's tier.
+  DO NOT use retired/deprecated models (`gemini-2.0-flash`, `gemini-2.5-flash`,
+  `gemini-2.5-pro`, `gemini-4-argon`).
+- **Do NOT send deprecated sampling parameters** (`temperature`, `top_p`, `top_k`)
+  to Gemini 3.6+/3.8/4 models.
+- Set `thinkingConfig: { thinkingLevel: 'LOW' }` (never `'MINIMAL'` on 3.8
+  Flash or Gemini 4 Hydrogen) and keep `maxOutputTokens >= 16384` because
+  thinking tokens share the output cap.
+- Keep the **ID-grounded generation pipeline** intact: parse chapters or
+  transcript into real numbered segments (`C001...` / `S001...`), ask Gemini to
+  return ONLY `startSegmentId`, `endSegmentId`, and verbatim `anchorQuote`,
+  verify with Zod v4 + `grounding.js`, and compute `startSec`, `endSec`, and
+  `durationSec` deterministically on the server. **NEVER invent timestamps or
+  claim unverified video content was analyzed.**
+
+================================================================================
+PART 2 — COMPLETE CHAT HISTORY & DECISIONS SUMMARY ("EVERYTHING CHAT WORK")
+================================================================================
+
+1. **Product Rebrand & Philosophy**
+   - Renamed from **TubeCourse** to **Chapterly**.
+   - Not just a YouTube player — a structured learning environment combining
+     **Google Classroom's clarity & syllabus structure** with **YouTube's
+     relaxed watching comfort**.
+   - Originally built as a single-file HTML prototype, then published on a
+     Google Site (which cannot run Node.js, store `.env` secrets, or hide
+     Gemini API keys). Moved to a proper full-stack HTTPS Node.js app.
+
+2. **All Bug Fixes Already Applied in `chapterly-integrated/` (KEEP ALL OF THEM)**
+   - Fixed Tailwind v3.4.17 invalid v4 classes (`shadow-xs` -> `shadow-sm`,
+     `backdrop-blur-xs` -> `backdrop-blur-sm`, `py-0.2` -> `py-0.5`).
+   - Fixed `overflow-x: hidden` -> `overflow-x: clip` so sticky elements work.
+   - Fixed UTC streak drift (`toISOString().slice(0, 10)`) -> local timezone
+     `YYYY-MM-DD` date helper.
+   - Fixed resume playback timestamp (`lastPositionSec`) ignored on reload.
+   - Added `YT.PlayerState.ENDED` completion handler for the final lesson.
+   - Added `destroyYouTubePlayer()` cleanup and pause/stop soundscape when
+     leaving the Learn view.
+   - Fixed idle study timer inflation — now ticks only when
+     `currentView === 'learn' && isPlaying && playerEngine !== 'companion' && !document.hidden`.
+   - Made **Companion Study Mode** honest: clearly labeled as manual playback
+     companion (not synced to YouTube tabs); blocked simulated timer from
+     auto-completing lessons or inflating real watch time.
+   - Sanitized all resource URLs (`http://` and `https://` only — blocks
+     `javascript:` URI injection) on both frontend and Zod backend schema.
+   - Added strict validation & confirmation modal for JSON workspace imports.
+   - Added keyboard shortcuts on Learn view (`Space`, `J`/`L`/Arrows ±10s, `F`
+     Focus Mode, `M` mark complete, `Esc` close modals).
+   - Added modal backdrop click dismissal + fixed listener leak with
+     `confirmCancelCb`.
+   - Added mobile `Lessons` jump button inside Learn header.
+   - Added `helmet` CSP (`connect-src 'self' https://noembed.com`, blocking
+     direct browser calls to `generativelanguage.googleapis.com`; keeps
+     `Referrer-Policy: strict-origin-when-cross-origin` for YouTube embeds).
+   - Added `redactSecrets()` scrubbing API keys, cookies, passwords from logs.
+   - Added SSRF-safe YouTube metadata proxy (`GET /api/youtube/metadata`)
+     validating 11-char video ID before calling YouTube oEmbed / `noembed.com`.
+   - Added `chapterly_lms_v3` localStorage key with seamless auto-migration
+     from legacy `tubecourse_lms_v2`.
+   - Fixed Gemini 3.x config: removed deprecated `temperature`, added
+     `thinkingConfig: { thinkingLevel: 'LOW' }` (with strip-retry fallback),
+     raised `maxOutputTokens` to `16384`.
+   - Bumped `engines.node` to `>=22.13.0` (Node 20 reached EOL March 2026).
+
+3. **Remaining Feature Upgrades Requested in Chat (COMPLETE THESE NOW!)**
+   Build these directly on top of the existing codebase without breaking any
+   working feature or API contract:
+   - **A. 4 Curated Themes + 4 Accent Color Swatches (persisted + instant switcher in top bar & Settings):**
+     1. **Classroom Light** — Crisp white cards, `#F8F9FA` canvas, Google Blue.
+     2. **YouTube Dark** — Relaxed `#0F0F0F` charcoal, `#181818` cards, soft Ambient Glow.
+     3. **Warm Paper** — Low eye-strain `#FBF7F0` cream surface, warm ink text.
+     4. **Midnight OLED** — True `#000000` background, subtle hairline borders.
+     - Accent swatches: **Google Blue**, **Emerald**, **Violet**, **Coral**.
+     - Themes MUST apply cleanly to sidebar, nav, dashboard, cards, player
+       surroundings, modals, dropdowns, notes, buttons, inputs, charts, toasts.
+   - **B. Google Sign-In + Cloud Sync (in AI Studio Build mode):**
+     - Add **Sign in with Google** (alongside existing Email/Password + Guest Mode)
+       using Firebase Auth + Cloud Firestore (strict rule:
+       `allow read, write: if request.auth != null && request.auth.uid == userId;`).
+     - Keep offline-first Guest Mode (`IndexedDB` / `localStorage`) + live sync
+       status indicator (`Cloud Synced`, `Syncing...`, `Offline Queue`, `Local Guest`).
+     - If exporting for standalone Node.js/VPS hosting, keep the `node:sqlite`
+       backend path working cleanly too.
+   - **C. Google Classroom Module-Level Progress & Pending Reminders:**
+     - Add a **Syllabus / Modules** view where each module is its own card with
+       lesson count (`3 / 5`), module progress bar, estimated time remaining,
+       green completion check badge, and **"Continue Module"** button.
+     - Add **Pending & Due Today** strip on the Dashboard with lightweight daily
+       study goal (e.g., 30 mins/day or target finish days), **Stalled 3d+**
+       badges for untouched courses, top-bar **Notification Bell** for pending
+       lessons, and opt-in browser Notification API reminders.
+     - Add real **Weekly Learning Activity** Chart.js chart (using recorded
+       study sessions only — NEVER fabricated data!) plus helpful empty states.
+   - **D. Upgraded Settings Page (4 Structured Sections):**
+     1. Account & Sync (connected email, sign-in/out, last sync, diagnostics).
+     2. Study Goals & Reminders (daily target, reminder time, notification toggle).
+     3. Player & Comfort (default embed engine `NoCookie`/`Standard`/`Companion`,
+        skip interval `5s`/`10s`/`15s`, auto-play next lesson with 5s "Up Next"
+        countdown pill, keyboard shortcuts cheat sheet).
+     4. Appearance & Themes + Data Backup (4 themes, accent swatches,
+        versioned JSON export/import with preview, Restore Defaults).
+   - **E. Mobile-First YouTube Learning Layout & Library / Editor Polish:**
+     - On mobile (`360px` / `390px`), pin the 16:9 YouTube player to the top
+       (sticky) with clean tabs directly below: **Chapters | Notes | Objectives | Edit**
+       so users don't scroll past everything to pick the next lesson.
+     - Upgrade **Notes Hub**: add tags, edit existing timestamped notes,
+       course/lesson/tag/key-takeaway filtering, and 3-level Markdown export
+       (lesson / course / full workspace).
+     - Upgrade **Course Editor**: add Undo stack, move lessons between modules,
+       add/delete modules, strict timestamp validation (`startSec < endSec <= totalDurationSec`,
+       no accidental overlaps), and merge preserving notes/resources/completion.
+     - Upgrade **Library (`My Courses`)**: add Duplicate, Archive, Lowest Progress
+       sort, and last-studied timestamp.
+     - Upgrade **Focus Studio**: make Pomodoro drift-proof using `Date.now()`
+       end timestamps (resists browser tab throttling), add custom duration input,
+       and keep Web Audio soundscapes (Soft Rain, Brown Noise, Warm Lo-Fi Hum)
+       with mute/volume persistence (never autoplay before user interaction).
+     - **Static CSS performance (optional):** Avoid FOUC; keep zero horizontal
+       overflow across `1920px`, `1366px`, `1024px`, `768px`, `390px`, `360px`.
+     - **Avoid native dialogs:** No `alert()`, `prompt()`, or `confirm()` — use
+       in-app toasts and confirmation modals everywhere.
+
+4. **Important Security & Operational Reminders**
+   - Never hardcode `GEMINI_API_KEY` or any credentials in frontend JS/HTML/Git.
+   - Note: On the Gemini API free tier, submitted transcript text may be used by
+     Google to improve its products; keep a clear notice for confidential content.
+   - In Google AI Studio Build mode, `Settings -> Secrets` manages server-side
+     `GEMINI_API_KEY`. On external hosts (Render/Railway/Fly.io/Cloud Run), set
+     `GEMINI_API_KEY` and `ALLOWED_ORIGINS` via the host dashboard.
+
+5. **Verification & Deliverables Expected From AI Studio**
+   - Run & verify: valid/invalid/shortened/Shorts YouTube URLs, missing chapters
+     or captions, restricted embed fallback, course CRUD + undo/merge/split,
+     resume playback, `YT.PlayerState.ENDED`, Companion Mode non-inflation,
+     refresh/offline/reconnect persistence, invalid JSON import rejection,
+     cross-user data isolation, and responsive layout (`1920px` to `360px`).
+   - Do NOT leave placeholder buttons or fake analytics.
+
+================================================================================
+PART 3 — CURRENT CODEBASE SUMMARY & API CONTRACTS (`chapterly-integrated/`)
+================================================================================
+
+- Runtime: Node.js `>=22.13.0` (ESM `"type": "module"`), Express `5.3.0`.
+- Dependencies: `@google/genai@^3.12.0`, `cors@^2.8.6`, `dotenv@^18.0.10`,
+  `express@^5.3.0`, `helmet@^8.3.1`, `zod@^4.6.7`.
+- Existing Database: Built-in `node:sqlite` (7 tables: `users`, `sessions`,
+  `workspaces`, `courses`, `lessons`, `study_sessions`, `ai_generation_logs`)
+  with WAL mode, `busy_timeout = 5000`, `foreign_keys = ON`.
+  *(If deploying on ephemeral Cloud Run Starter Tier, switch cloud persistence
+  to Firebase Firestore or mount persistent storage!)*
+- Existing Auth: `crypto.scryptSync` + `timingSafeEqual` + SHA-256 opaque
+  session tokens in `HttpOnly; SameSite=Lax` cookies.
+- Existing API Routes:
+  - `GET  /api/health`             (public)  — Server, DB, Auth, Gemini readiness
+  - `GET  /api/youtube/metadata`   (public)  — SSRF-safe oEmbed proxy (`?url=...`)
+  - `POST /api/course/generate`    (public, rate-limited) — Grounded Gemini generator
+  - `POST /api/auth/register`      (public, rate-limited) — Account creation
+  - `POST /api/auth/login`         (public, rate-limited) — Sign in
+  - `POST /api/auth/logout`        (public)  — Session revoke
+  - `GET  /api/auth/me`            (public)  — Current session status
+  - `GET  /api/workspace`          (auth)    — Fetch user workspace + 7-day summary
+  - `PUT  /api/workspace`          (auth)    — Atomic sync with `expectedRevision` (409 conflict)
+  - `DELETE /api/courses/:id`      (auth)    — Delete user-owned course
+  - `POST /api/study-sessions`     (auth)    — Log active YouTube playing seconds
+  - `GET  /api/ai/history`         (auth)    — Recent AI telemetry for signed-in user
+
+- Current Known Limits / Items Still To Finish:
+  - `npm install`, `npm run verify`, `npm run test:integration`, and
+    `npm run test:live` have NOT yet been executed on a live Node 22+ runtime
+    (the previous sandbox lacked `node`/`npm` and outbound network).
+  - Live `GEMINI_API_KEY` not yet configured — set in environment/secrets.
+  - 4-theme + accent picker UI, Google Sign-In, module-level syllabus cards,
+    pending reminders/notification bell, weekly study chart, mobile pinned
+    player tabs, notes editing/tagging, undo stack, and drift-proof Pomodoro
+    are queued for this AI Studio build pass (see Part 2, item 3).
+
+================================================================================
+PART 4 — FILE MANIFEST (ALL 20 FILES INCLUDED VERBATIM BELOW)
+================================================================================
+  - .env.example (1,714 bytes)
+  - .gitignore (170 bytes)
+  - README.md (4,585 bytes)
+  - package.json (688 bytes)
+  - data/.gitkeep (0 bytes)
+  - src/auth.js (3,348 bytes)
+  - src/config.js (3,366 bytes)
+  - src/db.js (20,845 bytes)
+  - src/geminiService.js (11,704 bytes)
+  - src/grounding.js (6,511 bytes)
+  - src/rateLimiter.js (1,210 bytes)
+  - src/schema.js (6,556 bytes)
+  - src/server.js (15,743 bytes)
+  - src/sourceParser.js (6,022 bytes)
+  - src/youtubeService.js (2,420 bytes)
+  - scripts/integration-test.mjs (7,682 bytes)
+  - scripts/test-live-api.mjs (2,080 bytes)
+  - scripts/verify.mjs (10,223 bytes)
+  - public/gemini-adapter.js (3,371 bytes)
+  - public/index.html (236,327 bytes)
+
+================================================================================
+PART 5 — COMPLETE VERBATIM SOURCE CODE (`chapterly-integrated/`)
+================================================================================
+
+--------------------------------------------------------------------------------
+FILE: .env.example (1,714 bytes)
+--------------------------------------------------------------------------------
+```text
+# ============================================================
+# Chapterly Environment Configuration Template
+# Copy this file to .env and fill in values locally.
+# NEVER commit .env to Git or put private keys in public/index.html.
+# ============================================================
+
+# Runtime mode: development | production
+NODE_ENV=development
+
+# HTTP server port & proxy setting
+PORT=3000
+TRUST_PROXY=1
+
+# Allowed browser origins (comma-separated, never "*" when credentials are enabled)
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+
+# --- Persistent Database (Node.js built-in node:sqlite) ---
+# File path for the SQLite database (parent directory is created automatically)
+DB_PATH=./data/chapterly.sqlite
+
+# --- Authentication & Sessions ---
+# Session lifetime in days (opaque CSPRNG tokens stored SHA-256 hashed in SQLite)
+SESSION_TTL_DAYS=30
+# Cookie Secure flag: auto (sets Secure on HTTPS requests), true, or false
+COOKIE_SECURE=auto
+# Auth rate limiter (login/register attempts per IP per window)
+AUTH_RATE_LIMIT_MAX=20
+AUTH_RATE_LIMIT_WINDOW_MS=900000
+
+# --- Gemini Developer API (Server-side only) ---
+# Create/manage keys at https://aistudio.google.com/apikey
+# Note: Google AI Studio requires an active auth key restricted to the Gemini API.
+GEMINI_API_KEY=
+
+# Active Gemini models verified December 2026
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.5-flash-lite
+# Thinking level for Gemini 3 models (LOW, MEDIUM, or HIGH — do NOT use MINIMAL on 3.8 Flash)
+GEMINI_THINKING_LEVEL=LOW
+GEMINI_MAX_OUTPUT_TOKENS=16384
+AI_TIMEOUT_MS=45000
+
+# AI endpoint rate limiter (requests per IP per window)
+RATE_LIMIT_MAX=10
+RATE_LIMIT_WINDOW_MS=600000
+```
+
+--------------------------------------------------------------------------------
+FILE: .gitignore (170 bytes)
+--------------------------------------------------------------------------------
+```text
+node_modules/
+.env
+.env.*
+!.env.example
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+dist/
+```
+
+--------------------------------------------------------------------------------
+FILE: README.md (4,585 bytes)
+--------------------------------------------------------------------------------
+````markdown
+# Chapterly — Integrated Full-Stack Application
+
+This repository integrates the existing **Chapterly / TubeCourse HTML frontend** and the **Chapterly Node.js/Express 5 backend** into one runnable, offline-first + database-synced application with:
+
+- **Express 5 + Helmet CSP** serving `public/index.html` and `/api/*` from the same origin.
+- **Persistent SQLite database** via Node.js built-in **`node:sqlite`** (zero native C++ compilation).
+- **Email/Password authentication** using Node `crypto.scryptSync`, `timingSafeEqual`, and SHA-256-hashed opaque session tokens in `HttpOnly; SameSite=Lax` cookies (Guest Mode still works offline-first without login).
+- **Server-side Gemini API integration** (`@google/genai@^3.12.0`) with ID-grounded timestamp verification, Zod v4 structured output validation, `thinkingConfig: { thinkingLevel: 'LOW' }`, no deprecated `temperature`/`top_p`/`top_k` params, retries, model fallback, and zero key exposure in the browser.
+- **SSRF-safe YouTube metadata proxy** (`GET /api/youtube/metadata`) with direct `noembed.com` browser fallback.
+
+## Requirements
+
+- **Node.js `>= 22.13.0`** (Node 24 LTS or Node 26 LTS recommended). Node 20 reached End-of-Life in March 2026 and lacks unflagged `node:sqlite`.
+- A Gemini API key from Google AI Studio (optional — local chapter/transcript parsers continue working without it).
+
+## Quick Start (Local)
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Create `.env` from `.env.example` (never commit `.env`):
+   - Set `GEMINI_API_KEY=...` (leave blank if you only want local parsers for now).
+   - Optionally customize `PORT`, `DB_PATH`, `ALLOWED_ORIGINS`, `GEMINI_MODEL`.
+
+3. Run verification tests:
+   ```bash
+   npm run verify             # Unit tests (parser, schema, grounding, scrypt auth, node:sqlite CRUD, mocked Gemini)
+   npm run test:integration   # End-to-end HTTP tests with temp SQLite DB & mocked Gemini
+   npm run test:live          # Real Gemini API smoke test (requires GEMINI_API_KEY)
+   ```
+
+4. Start the server:
+   ```bash
+   npm start
+   ```
+   Open **`http://localhost:3000`** (always access via `http://localhost:3000`, never via `file://`).
+
+5. Verify health:
+   Open `http://localhost:3000/api/health`. Confirm `"ok": true` and `"dbStatus": "connected"`.
+
+## API Endpoints
+
+### Preserved from Supplied Backend
+- `GET /api/health` — Returns server, SQLite database, auth, and Gemini readiness status.
+- `POST /api/course/generate` — Validates transcript/chapters, calls Gemini server-side with `responseJsonSchema`, verifies every segment ID and anchor quote, and returns deterministic timestamps.
+
+### Added for Integration (Metadata, Auth, Persistent DB)
+- `GET /api/youtube/metadata?url=...` — Validates the 11-char video ID and fetches YouTube oEmbed metadata safely (falls back to `noembed.com`).
+- `POST /api/auth/register` — Creates a user account (`scrypt` hash) and issues an `HttpOnly` session cookie.
+- `POST /api/auth/login` — Verifies credentials and issues an `HttpOnly` session cookie.
+- `POST /api/auth/logout` — Deletes the session hash from SQLite and clears the cookie.
+- `GET /api/auth/me` — Returns current session status (`authenticated: true|false`).
+- `GET /api/workspace` *(auth)* — Loads courses, lessons, notes, resources, progress, preferences, and 7-day study summary.
+- `PUT /api/workspace` *(auth)* — Transactionally saves workspace state with optimistic `revision` conflict detection (`409 REVISION_CONFLICT`).
+- `DELETE /api/courses/:id` *(auth)* — Deletes a single course scoped to the authenticated user.
+- `POST /api/study-sessions` *(auth)* — Logs verified active YouTube playing time.
+- `GET /api/ai/history` *(auth)* — Returns recent non-PII AI generation metrics for the signed-in user.
+
+## Deployment Notes
+
+- Deploy to a Node.js host with a **persistent disk** mounted at `DB_PATH` (e.g., Render with Persistent Disk, Railway with Volume, Fly.io Volume, or a VPS). Ephemeral filesystems reset local SQLite data on redeploy.
+- Set `NODE_ENV=production`, `COOKIE_SECURE=auto` (or `true` behind HTTPS), `GEMINI_API_KEY`, and `ALLOWED_ORIGINS=https://your-domain.com` in your host's encrypted environment variables.
+- **Google Sites note:** Google Sites cannot run Node.js, host SQLite, or hide `GEMINI_API_KEY`. Host this integrated app on a Node.js HTTPS service and link/embed from Google Sites only if desired.
+- **Gemini Free Tier notice:** Submitted transcript text on the Gemini API free tier may be used by Google to improve its products; avoid sending confidential/private text on that tier.
+````
+
+--------------------------------------------------------------------------------
+FILE: package.json (688 bytes)
+--------------------------------------------------------------------------------
+```json
+{
+  "name": "chapterly-integrated",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chapterly \u2014 integrated YouTube-to-Course learning platform (Express 5 + node:sqlite + Gemini API).",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "verify": "node scripts/verify.mjs",
+    "test:integration": "node scripts/integration-test.mjs",
+    "test:live": "node scripts/test-live-api.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^8.3.1",
+    "zod": "^4.6.7"
+  }
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: data/.gitkeep (0 bytes)
+--------------------------------------------------------------------------------
+```text
+
+```
+
+--------------------------------------------------------------------------------
+FILE: src/auth.js (3,348 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import crypto from 'node:crypto';
+import { config } from './config.js';
+
+export const SESSION_COOKIE_NAME = 'chapterly_session';
+
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyPassword(password, storedHash) {
+  if (typeof storedHash !== 'string' || !storedHash.startsWith('scrypt:')) return false;
+  const parts = storedHash.split(':');
+  if (parts.length !== 3) return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  const actualBuf = crypto.scryptSync(password, salt, 64);
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  if (actualBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+export function createSessionToken() {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+export function hashSessionToken(token) {
+  return crypto.createHash('sha256').update(String(token || '')).digest('hex');
+}
+
+export function parseCookies(cookieHeader) {
+  const map = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return map;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      map[key] = decodeURIComponent(val);
+    } catch {
+      map[key] = val;
+    }
+  }
+  return map;
+}
+
+function shouldSetSecureCookie(req) {
+  if (config.cookieSecure === 'true') return true;
+  if (config.cookieSecure === 'false') return false;
+  if (req.secure) return true;
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return forwarded === 'https';
+}
+
+export function setSessionCookie(req, res, token) {
+  const maxAgeSec = config.sessionTtlDays * 86400;
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    `Max-Age=${maxAgeSec}`,
+    'HttpOnly',
+    'SameSite=Lax'
+  ];
+  if (shouldSetSecureCookie(req)) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req, res) {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'Max-Age=0',
+    'HttpOnly',
+    'SameSite=Lax'
+  ];
+  if (shouldSetSecureCookie(req)) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+export function createAuthMiddleware(db) {
+  function attachSession(req, _res, next) {
+    const cookies = parseCookies(req.headers.cookie);
+    const token = cookies[SESSION_COOKIE_NAME];
+    req.user = null;
+    req.sessionTokenHash = null;
+    if (token && token.length >= 20) {
+      const tokenHash = hashSessionToken(token);
+      const session = db.getSessionWithUser(tokenHash);
+      if (session) {
+        req.user = session.user;
+        req.sessionTokenHash = session.tokenHash;
+      }
+    }
+    next();
+  }
+
+  function requireAuth(req, res, next) {
+    if (!req.user) {
+      return res.status(401).json({
+        ok: false,
+        code: 'AUTH_REQUIRED',
+        message: 'Sign in required to access your synced Chapterly workspace.'
+      });
+    }
+    next();
+  }
+
+  return { attachSession, requireAuth };
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/config.js (3,366 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.join(__dirname, '..');
+
+function parseList(value, fallback = []) {
+  if (!value || typeof value !== 'string') return fallback;
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function parsePositiveInt(value, fallback, min, max) {
+  const num = Number.parseInt(value, 10);
+  if (!Number.isFinite(num) || num < min || num > max) return fallback;
+  return num;
+}
+
+function resolveDbPath(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return path.join(projectRoot, 'data', 'chapterly.sqlite');
+  if (trimmed === ':memory:') return ':memory:';
+  return path.isAbsolute(trimmed) ? trimmed : path.resolve(projectRoot, trimmed);
+}
+
+function normalizeThinkingLevel(raw) {
+  const upper = String(raw || 'LOW').trim().toUpperCase();
+  if (['LOW', 'MEDIUM', 'HIGH'].includes(upper)) return upper;
+  return 'LOW';
+}
+
+function normalizeCookieSecure(raw) {
+  const lower = String(raw || 'auto').trim().toLowerCase();
+  if (['auto', 'true', 'false'].includes(lower)) return lower;
+  return 'auto';
+}
+
+const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+const fallbackModels = parseList(
+  process.env.GEMINI_FALLBACK_MODELS,
+  ['gemini-3.6-flash', 'gemini-3.5-flash-lite']
+);
+
+export const config = {
+  nodeEnv: (process.env.NODE_ENV || 'development').trim(),
+  port: parsePositiveInt(process.env.PORT, 3000, 1, 65535),
+  trustProxy: parsePositiveInt(process.env.TRUST_PROXY, 1, 0, 5),
+  allowedOrigins: parseList(process.env.ALLOWED_ORIGINS, [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000'
+  ]),
+  dbPath: resolveDbPath(process.env.DB_PATH),
+  sessionTtlDays: parsePositiveInt(process.env.SESSION_TTL_DAYS, 30, 1, 365),
+  cookieSecure: normalizeCookieSecure(process.env.COOKIE_SECURE),
+  authRateLimitMax: parsePositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 20, 1, 200),
+  authRateLimitWindowMs: parsePositiveInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 900000, 10000, 3600000),
+  geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+  models: Array.from(new Set([primaryModel, ...fallbackModels])),
+  geminiThinkingLevel: normalizeThinkingLevel(process.env.GEMINI_THINKING_LEVEL),
+  geminiMaxOutputTokens: parsePositiveInt(process.env.GEMINI_MAX_OUTPUT_TOKENS, 16384, 2048, 65536),
+  aiTimeoutMs: parsePositiveInt(process.env.AI_TIMEOUT_MS, 45000, 5000, 120000),
+  rateLimitMax: parsePositiveInt(process.env.RATE_LIMIT_MAX, 10, 1, 200),
+  rateLimitWindowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 600000, 10000, 3600000)
+};
+
+export function hasGeminiKey() {
+  return config.geminiApiKey.length > 0;
+}
+
+/**
+ * Strips API keys, session tokens, and Google-style key tokens before writing anything to logs.
+ */
+export function redactSecrets(input) {
+  let out = String(input ?? '');
+  if (config.geminiApiKey) {
+    out = out.split(config.geminiApiKey).join('[REDACTED_GEMINI_API_KEY]');
+  }
+  out = out.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]');
+  out = out.replace(/(chapterly_session=)[^;\s]+/gi, '$1[REDACTED]');
+  out = out.replace(/(key|api[_-]?key|x-goog-api-key|password|authorization)\s*[:=]\s*['"]?[A-Za-z0-9._+/=-]{8,}['"]?/gi, '$1=[REDACTED]');
+  return out;
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/db.js (20,845 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import fs from 'node:fs';
+import path from 'node:path';
+import * as nodeSqlite from 'node:sqlite';
+
+// Node 26 exports Database; Node 22/24 export DatabaseSync (namespace import avoids link-time SyntaxError)
+const SqliteDatabase = nodeSqlite.Database ?? nodeSqlite.DatabaseSync;
+if (!SqliteDatabase) {
+  throw new Error('Built-in node:sqlite is unavailable. Upgrade to Node.js 22.13+ (recommended: 24 LTS or 26 LTS).');
+}
+
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  display_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'learner',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS workspaces (
+  user_id TEXT PRIMARY KEY,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  revision INTEGER NOT NULL DEFAULT 1,
+  profile_name TEXT NOT NULL DEFAULT 'Learner',
+  streak_days INTEGER NOT NULL DEFAULT 1,
+  last_study_date TEXT NOT NULL,
+  total_study_minutes INTEGER NOT NULL DEFAULT 0,
+  active_course_id TEXT,
+  active_lesson_id TEXT,
+  preferences_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS courses (
+  id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  video_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  channel TEXT NOT NULL DEFAULT 'YouTube',
+  total_duration_sec INTEGER NOT NULL DEFAULT 0,
+  last_accessed_at INTEGER NOT NULL,
+  last_lesson_id TEXT,
+  last_position_sec INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_courses_user_accessed ON courses(user_id, last_accessed_at DESC);
+
+CREATE TABLE IF NOT EXISTS lessons (
+  user_id TEXT NOT NULL,
+  course_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  sort_order INTEGER NOT NULL,
+  module TEXT NOT NULL,
+  title TEXT NOT NULL,
+  start_sec INTEGER NOT NULL,
+  end_sec INTEGER,
+  duration_sec INTEGER,
+  end_time_verified INTEGER NOT NULL DEFAULT 0,
+  description TEXT NOT NULL DEFAULT '',
+  objective TEXT NOT NULL DEFAULT '',
+  anchor_quote TEXT NOT NULL DEFAULT '',
+  key_topics_json TEXT NOT NULL DEFAULT '[]',
+  source_ref TEXT NOT NULL DEFAULT '',
+  completed INTEGER NOT NULL DEFAULT 0,
+  bookmarked INTEGER NOT NULL DEFAULT 0,
+  notes_json TEXT NOT NULL DEFAULT '[]',
+  resources_json TEXT NOT NULL DEFAULT '[]',
+  scratchpad TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (user_id, course_id, id),
+  FOREIGN KEY (user_id, course_id) REFERENCES courses(user_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_lessons_course_order ON lessons(user_id, course_id, sort_order ASC);
+
+CREATE TABLE IF NOT EXISTS study_sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  course_id TEXT,
+  lesson_id TEXT,
+  duration_sec INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT 'youtube_player',
+  recorded_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_study_sessions_user_time ON study_sessions(user_id, recorded_at DESC);
+
+CREATE TABLE IF NOT EXISTS ai_generation_logs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  mode TEXT NOT NULL,
+  model_used TEXT,
+  status TEXT NOT NULL,
+  segment_count INTEGER NOT NULL DEFAULT 0,
+  lesson_count INTEGER NOT NULL DEFAULT 0,
+  latency_ms INTEGER NOT NULL DEFAULT 0,
+  error_code TEXT,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_logs_user_time ON ai_generation_logs(user_id, created_at DESC);
+`;
+
+function safeParseJson(str, fallback) {
+  try {
+    const parsed = JSON.parse(str);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function getLocalTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function runInTransaction(db, fn) {
+  db.exec('BEGIN IMMEDIATE;');
+  try {
+    const result = fn();
+    db.exec('COMMIT;');
+    return result;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK;');
+    } catch {}
+    throw err;
+  }
+}
+
+export function openDatabase(dbPath) {
+  if (dbPath !== ':memory:') {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+
+  const db = new SqliteDatabase(dbPath);
+  if (dbPath !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL;');
+  }
+  db.exec('PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec(SCHEMA_SQL);
+
+  // Clean up expired sessions on startup
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+
+  const api = {
+    raw: db,
+    path: dbPath,
+
+    health() {
+      const row = db.prepare('SELECT 1 AS ok').get();
+      return row && Number(row.ok) === 1;
+    },
+
+    close() {
+      db.close();
+    },
+
+    // --- Users ---
+    createUser({ id, email, displayName, passwordHash }) {
+      const now = Date.now();
+      const normalizedEmail = email.trim().toLowerCase();
+      return runInTransaction(db, () => {
+        db.prepare(
+          `INSERT INTO users (id, email, display_name, password_hash, role, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'learner', ?, ?)`
+        ).run(id, normalizedEmail, displayName, passwordHash, now, now);
+
+        db.prepare(
+          `INSERT INTO workspaces (
+            user_id, schema_version, revision, profile_name, streak_days,
+            last_study_date, total_study_minutes, preferences_json, updated_at
+          ) VALUES (?, 1, 1, ?, 1, ?, 0, ?, ?)`
+        ).run(
+          id,
+          displayName,
+          getLocalTodayKey(),
+          JSON.stringify({ theme: 'light', ambientOn: true, autoTrack: true, playbackRate: 1 }),
+          now
+        );
+
+        return {
+          id,
+          email: normalizedEmail,
+          displayName,
+          role: 'learner',
+          createdAt: now
+        };
+      });
+    },
+
+    getUserByEmail(email) {
+      const row = db
+        .prepare(
+          `SELECT id, email, display_name, password_hash, role, created_at, updated_at
+           FROM users WHERE email = ? COLLATE NOCASE`
+        )
+        .get(email.trim().toLowerCase());
+      if (!row) return null;
+      return {
+        id: row.id,
+        email: row.email,
+        displayName: row.display_name,
+        passwordHash: row.password_hash,
+        role: row.role,
+        createdAt: Number(row.created_at),
+        updatedAt: Number(row.updated_at)
+      };
+    },
+
+    getUserById(id) {
+      const row = db
+        .prepare(
+          `SELECT id, email, display_name, role, created_at, updated_at
+           FROM users WHERE id = ?`
+        )
+        .get(id);
+      if (!row) return null;
+      return {
+        id: row.id,
+        email: row.email,
+        displayName: row.display_name,
+        role: row.role,
+        createdAt: Number(row.created_at),
+        updatedAt: Number(row.updated_at)
+      };
+    },
+
+    // --- Sessions ---
+    createSession({ tokenHash, userId, expiresAt }) {
+      const now = Date.now();
+      db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+      db.prepare(
+        `INSERT INTO sessions (token_hash, user_id, expires_at, created_at)
+         VALUES (?, ?, ?, ?)`
+      ).run(tokenHash, userId, expiresAt, now);
+    },
+
+    getSessionWithUser(tokenHash) {
+      const now = Date.now();
+      const row = db
+        .prepare(
+          `SELECT s.token_hash, s.user_id, s.expires_at,
+                  u.email, u.display_name, u.role
+           FROM sessions s
+           INNER JOIN users u ON u.id = s.user_id
+           WHERE s.token_hash = ? AND s.expires_at > ?`
+        )
+        .get(tokenHash, now);
+      if (!row) return null;
+      return {
+        tokenHash: row.token_hash,
+        expiresAt: Number(row.expires_at),
+        user: {
+          id: row.user_id,
+          email: row.email,
+          displayName: row.display_name,
+          role: row.role
+        }
+      };
+    },
+
+    deleteSession(tokenHash) {
+      db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    },
+
+    // --- Workspace & Courses ---
+    getWorkspace(userId) {
+      const ws = db
+        .prepare(
+          `SELECT user_id, schema_version, revision, profile_name, streak_days,
+                  last_study_date, total_study_minutes, active_course_id,
+                  active_lesson_id, preferences_json, updated_at
+           FROM workspaces WHERE user_id = ?`
+        )
+        .get(userId);
+      if (!ws) return null;
+
+      const courseRows = db
+        .prepare(
+          `SELECT id, video_id, title, channel, total_duration_sec, last_accessed_at,
+                  last_lesson_id, last_position_sec, archived, sort_order, updated_at
+           FROM courses WHERE user_id = ? ORDER BY sort_order ASC, last_accessed_at DESC`
+        )
+        .all(userId);
+
+      const lessonRows = db
+        .prepare(
+          `SELECT course_id, id, sort_order, module, title, start_sec, end_sec,
+                  duration_sec, end_time_verified, description, objective,
+                  anchor_quote, key_topics_json, source_ref, completed, bookmarked,
+                  notes_json, resources_json, scratchpad
+           FROM lessons WHERE user_id = ? ORDER BY course_id ASC, sort_order ASC`
+        )
+        .all(userId);
+
+      const lessonsByCourse = new Map();
+      for (const l of lessonRows) {
+        if (!lessonsByCourse.has(l.course_id)) lessonsByCourse.set(l.course_id, []);
+        lessonsByCourse.get(l.course_id).push({
+          id: l.id,
+          module: l.module,
+          title: l.title,
+          startSec: Number(l.start_sec),
+          endSec: l.end_sec === null ? null : Number(l.end_sec),
+          durationSec: l.duration_sec === null ? null : Number(l.duration_sec),
+          endTimeVerified: Boolean(Number(l.end_time_verified)),
+          description: l.description || '',
+          objective: l.objective || '',
+          anchorQuote: l.anchor_quote || '',
+          keyTopics: safeParseJson(l.key_topics_json, []),
+          sourceRef: l.source_ref || '',
+          completed: Boolean(Number(l.completed)),
+          bookmarked: Boolean(Number(l.bookmarked)),
+          notes: safeParseJson(l.notes_json, []),
+          resources: safeParseJson(l.resources_json, []),
+          scratchpad: l.scratchpad || ''
+        });
+      }
+
+      const courses = courseRows.map((c) => ({
+        id: c.id,
+        videoId: c.video_id,
+        title: c.title,
+        channel: c.channel,
+        totalDurationSec: Number(c.total_duration_sec),
+        lastAccessedAt: Number(c.last_accessed_at),
+        lastLessonId: c.last_lesson_id || '',
+        lastPositionSec: Number(c.last_position_sec),
+        archived: Boolean(Number(c.archived)),
+        lessons: lessonsByCourse.get(c.id) || []
+      }));
+
+      const prefs = safeParseJson(ws.preferences_json, {});
+      return {
+        schemaVersion: Number(ws.schema_version),
+        revision: Number(ws.revision),
+        profileName: ws.profile_name,
+        streakDays: Number(ws.streak_days),
+        lastStudyDate: ws.last_study_date,
+        totalStudyMinutes: Number(ws.total_study_minutes),
+        activeCourseId: ws.active_course_id || (courses[0]?.id ?? ''),
+        activeLessonId: ws.active_lesson_id || (courses[0]?.lessons[0]?.id ?? ''),
+        theme: prefs.theme === 'dark' ? 'dark' : 'light',
+        ambientOn: typeof prefs.ambientOn === 'boolean' ? prefs.ambientOn : true,
+        autoTrack: typeof prefs.autoTrack === 'boolean' ? prefs.autoTrack : true,
+        playbackRate: typeof prefs.playbackRate === 'number' ? prefs.playbackRate : 1,
+        updatedAt: Number(ws.updated_at),
+        courses
+      };
+    },
+
+    replaceWorkspace(userId, payload, { expectedRevision = null, force = false } = {}) {
+      const now = Date.now();
+      return runInTransaction(db, () => {
+        const existing = db
+          .prepare('SELECT revision FROM workspaces WHERE user_id = ?')
+          .get(userId);
+        const currentRev = existing ? Number(existing.revision) : 0;
+
+        if (!force && expectedRevision !== null && existing && currentRev !== expectedRevision) {
+          return { conflict: true, currentRevision: currentRev };
+        }
+
+        const nextRev = currentRev + 1;
+        const prefsJson = JSON.stringify({
+          theme: payload.theme === 'dark' ? 'dark' : 'light',
+          ambientOn: Boolean(payload.ambientOn),
+          autoTrack: Boolean(payload.autoTrack),
+          playbackRate: Number(payload.playbackRate) || 1
+        });
+
+        db.prepare(
+          `INSERT INTO workspaces (
+            user_id, schema_version, revision, profile_name, streak_days,
+            last_study_date, total_study_minutes, active_course_id,
+            active_lesson_id, preferences_json, updated_at
+          ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET
+            revision = excluded.revision,
+            profile_name = excluded.profile_name,
+            streak_days = excluded.streak_days,
+            last_study_date = excluded.last_study_date,
+            total_study_minutes = excluded.total_study_minutes,
+            active_course_id = excluded.active_course_id,
+            active_lesson_id = excluded.active_lesson_id,
+            preferences_json = excluded.preferences_json,
+            updated_at = excluded.updated_at`
+        ).run(
+          userId,
+          nextRev,
+          payload.profileName,
+          Math.max(1, Math.trunc(payload.streakDays)),
+          payload.lastStudyDate,
+          Math.max(0, Math.trunc(payload.totalStudyMinutes)),
+          payload.activeCourseId || null,
+          payload.activeLessonId || null,
+          prefsJson,
+          now
+        );
+
+        db.prepare('UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?').run(
+          payload.profileName,
+          now,
+          userId
+        );
+
+        // Replace courses & lessons atomically for this user (cascades remove deleted rows)
+        db.prepare('DELETE FROM courses WHERE user_id = ?').run(userId);
+
+        const insertCourse = db.prepare(
+          `INSERT INTO courses (
+            id, user_id, video_id, title, channel, total_duration_sec,
+            last_accessed_at, last_lesson_id, last_position_sec, archived,
+            sort_order, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        );
+
+        const insertLesson = db.prepare(
+          `INSERT INTO lessons (
+            user_id, course_id, id, sort_order, module, title, start_sec, end_sec,
+            duration_sec, end_time_verified, description, objective, anchor_quote,
+            key_topics_json, source_ref, completed, bookmarked, notes_json,
+            resources_json, scratchpad
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        );
+
+        payload.courses.forEach((course, cIdx) => {
+          insertCourse.run(
+            course.id,
+            userId,
+            course.videoId,
+            course.title,
+            course.channel || 'YouTube',
+            Math.max(0, Math.trunc(course.totalDurationSec || 0)),
+            Math.trunc(course.lastAccessedAt || now),
+            course.lastLessonId || null,
+            Math.max(0, Math.trunc(course.lastPositionSec || 0)),
+            course.archived ? 1 : 0,
+            cIdx,
+            now,
+            now
+          );
+
+          course.lessons.forEach((lesson, lIdx) => {
+            insertLesson.run(
+              userId,
+              course.id,
+              lesson.id,
+              lIdx,
+              lesson.module || 'Module 1',
+              lesson.title,
+              Math.max(0, Math.trunc(lesson.startSec || 0)),
+              lesson.endSec === null || lesson.endSec === undefined ? null : Math.max(0, Math.trunc(lesson.endSec)),
+              lesson.durationSec === null || lesson.durationSec === undefined ? null : Math.max(1, Math.trunc(lesson.durationSec)),
+              lesson.endTimeVerified ? 1 : 0,
+              lesson.description || '',
+              lesson.objective || '',
+              lesson.anchorQuote || '',
+              JSON.stringify(Array.isArray(lesson.keyTopics) ? lesson.keyTopics : []),
+              lesson.sourceRef || '',
+              lesson.completed ? 1 : 0,
+              lesson.bookmarked ? 1 : 0,
+              JSON.stringify(Array.isArray(lesson.notes) ? lesson.notes : []),
+              JSON.stringify(Array.isArray(lesson.resources) ? lesson.resources : []),
+              lesson.scratchpad || ''
+            );
+          });
+        });
+
+        return { conflict: false, revision: nextRev, updatedAt: now };
+      });
+    },
+
+    deleteCourse(userId, courseId) {
+      const now = Date.now();
+      return runInTransaction(db, () => {
+        const result = db
+          .prepare('DELETE FROM courses WHERE user_id = ? AND id = ?')
+          .run(userId, courseId);
+        if (Number(result.changes) === 0) return { deleted: false };
+
+        const ws = db.prepare('SELECT revision, active_course_id FROM workspaces WHERE user_id = ?').get(userId);
+        const nextRev = (ws ? Number(ws.revision) : 0) + 1;
+        let nextActiveCourseId = ws?.active_course_id || null;
+        if (nextActiveCourseId === courseId) {
+          const fallback = db
+            .prepare('SELECT id FROM courses WHERE user_id = ? ORDER BY sort_order ASC, last_accessed_at DESC LIMIT 1')
+            .get(userId);
+          nextActiveCourseId = fallback ? fallback.id : null;
+        }
+        db.prepare('UPDATE workspaces SET revision = ?, active_course_id = ?, updated_at = ? WHERE user_id = ?').run(
+          nextRev,
+          nextActiveCourseId,
+          now,
+          userId
+        );
+        return { deleted: true, revision: nextRev, updatedAt: now, activeCourseId: nextActiveCourseId };
+      });
+    },
+
+    recordStudySession({ id, userId, courseId, lessonId, durationSec, source }) {
+      const now = Date.now();
+      db.prepare(
+        `INSERT INTO study_sessions (id, user_id, course_id, lesson_id, duration_sec, source, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      ).run(id, userId, courseId || null, lessonId || null, Math.max(1, Math.trunc(durationSec)), source || 'youtube_player', now);
+      return { id, recordedAt: now };
+    },
+
+    getStudySummary(userId, days = 7) {
+      const cutoff = Date.now() - days * 86400000;
+      const row = db
+        .prepare(
+          `SELECT COALESCE(SUM(duration_sec), 0) AS total_sec, COUNT(*) AS sessions
+           FROM study_sessions WHERE user_id = ? AND recorded_at >= ?`
+        )
+        .get(userId, cutoff);
+      return {
+        days,
+        totalSeconds: Number(row?.total_sec || 0),
+        sessionCount: Number(row?.sessions || 0)
+      };
+    },
+
+    logAiGeneration({ id, userId, mode, modelUsed, status, segmentCount, lessonCount, latencyMs, errorCode }) {
+      try {
+        db.prepare(
+          `INSERT INTO ai_generation_logs (
+            id, user_id, mode, model_used, status, segment_count, lesson_count,
+            latency_ms, error_code, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          id,
+          userId || null,
+          mode,
+          modelUsed || null,
+          status,
+          Math.trunc(segmentCount || 0),
+          Math.trunc(lessonCount || 0),
+          Math.trunc(latencyMs || 0),
+          errorCode || null,
+          Date.now()
+        );
+      } catch {
+        // Logging failure must never break API responses
+      }
+    },
+
+    getRecentAiLogs(userId, limit = 15) {
+      const rows = db
+        .prepare(
+          `SELECT id, mode, model_used, status, segment_count, lesson_count,
+                  latency_ms, error_code, created_at
+           FROM ai_generation_logs
+           WHERE user_id = ?
+           ORDER BY created_at DESC
+           LIMIT ?`
+        )
+        .all(userId, Math.min(50, Math.max(1, Math.trunc(limit))));
+      return rows.map((r) => ({
+        id: r.id,
+        mode: r.mode,
+        modelUsed: r.model_used,
+        status: r.status,
+        segmentCount: Number(r.segment_count),
+        lessonCount: Number(r.lesson_count),
+        latencyMs: Number(r.latency_ms),
+        errorCode: r.error_code,
+        createdAt: Number(r.created_at)
+      }));
+    }
+  };
+
+  return api;
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/geminiService.js (11,704 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import { GoogleGenAI } from '@google/genai';
+import { config, hasGeminiKey, redactSecrets } from './config.js';
+import { formatTime } from './sourceParser.js';
+import { buildGeminiJsonSchema, StrictAiCourseSchema } from './schema.js';
+import { groundAiCourse, GroundingError } from './grounding.js';
+
+export class ServiceError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.name = 'ServiceError';
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+let cachedClient = null;
+function getClient() {
+  if (!hasGeminiKey()) {
+    throw new ServiceError(
+      503,
+      'GEMINI_NOT_CONFIGURED',
+      'GEMINI_API_KEY is not configured on the server. Set it in your environment or .env file and restart.'
+    );
+  }
+  if (!cachedClient) {
+    cachedClient = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  }
+  return cachedClient;
+}
+
+const SYSTEM_INSTRUCTION = `
+You are an instructional designer converting real YouTube video source text into a structured course curriculum.
+Strict grounding rules:
+1. Only use information present in the provided numbered source segments.
+2. NEVER invent timestamps, video content, topics, or quotes that do not appear in the source segments.
+3. For every lesson, set startSegmentId and endSegmentId to EXACT IDs from the provided list (e.g. "S001", "S014").
+4. Copy anchorQuote verbatim (3 to 15 words) from the source segment text for that lesson.
+5. Keep lessons chronological, non-overlapping, and logically grouped into concise modules.
+6. Write clear, grounded descriptions and actionable learning objectives strictly supported by those segments.
+7. Output ONLY valid JSON matching the provided schema.
+`.trim();
+
+function buildUserPrompt({ mode, title, channel, totalDurationSec, targetSections, groupSize, segments, retryNote }) {
+  const segmentLines = segments.map((s) => `[${s.id} @ ${formatTime(s.startSec)}] ${s.text}`).join('\n');
+  const metaLines = [
+    `Source mode: ${mode}`,
+    title ? `Video title: ${title}` : null,
+    channel ? `Channel: ${channel}` : null,
+    totalDurationSec ? `Known total duration: ${formatTime(totalDurationSec)} (${totalDurationSec}s)` : 'Known total duration: not provided',
+    mode === 'transcript'
+      ? `Target lesson count: approximately ${targetSections} meaningful topic-based lessons (never more than ${segments.length}).`
+      : `Organize the supplied chapter lines into clean modules of roughly ${groupSize} lessons each, preserving every valid chapter in chronological order unless clearly redundant.`
+  ].filter(Boolean);
+
+  return [
+    ...metaLines,
+    retryNote ? `\nCORRECTION FROM PREVIOUS ATTEMPT: ${retryNote}` : '',
+    '\nVERIFIED SOURCE SEGMENTS (cite exact IDs only):',
+    segmentLines
+  ].join('\n');
+}
+
+function withTimeout(promise, timeoutMs) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`Gemini request timed out after ${timeoutMs}ms`);
+      err.code = 'ETIMEDOUT';
+      reject(err);
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function classifyGeminiError(err) {
+  const rawMsg = redactSecrets(err?.message || err || '');
+  const status = Number(err?.status || err?.statusCode || err?.error?.code || 0);
+  const lower = rawMsg.toLowerCase();
+
+  if (status === 402 || lower.includes('prepaid') || lower.includes('billing')) {
+    return { kind: 'billing', status: 402 };
+  }
+
+  if (
+    status === 400 &&
+    (lower.includes('thinking') || lower.includes('thinkinglevel'))
+  ) {
+    return { kind: 'thinking_unsupported', status: 400 };
+  }
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('unrestricted') ||
+    lower.includes('permission_denied') ||
+    lower.includes('unauthenticated')
+  ) {
+    return { kind: 'auth', status: 502 };
+  }
+
+  if (
+    status === 404 ||
+    lower.includes('not_found') ||
+    (lower.includes('model') && /(not found|unavailable|deprecated|retired|does not exist|no longer available)/.test(lower))
+  ) {
+    return { kind: 'model_unavailable', status: 404 };
+  }
+
+  if (status === 429 || lower.includes('resource_exhausted') || lower.includes('rate limit') || lower.includes('quota')) {
+    const retryMatch = rawMsg.match(/retry[^\d]*(\d+(?:\.\d+)?)\s*s/i);
+    const retryAfterSec = retryMatch ? Math.ceil(Number(retryMatch[1])) : 5;
+    return { kind: 'rate_limit', status: 429, retryAfterSec };
+  }
+
+  if (
+    status === 500 ||
+    status === 503 ||
+    status === 504 ||
+    err?.code === 'ETIMEDOUT' ||
+    lower.includes('unavailable') ||
+    lower.includes('overloaded') ||
+    lower.includes('deadline_exceeded')
+  ) {
+    return { kind: 'transient', status: 503 };
+  }
+
+  return { kind: 'other', status: 502 };
+}
+
+function stripJsonFence(text) {
+  return String(text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+}
+
+export async function generateGroundedCourse({
+  mode,
+  title,
+  channel,
+  totalDurationSec,
+  targetSections,
+  groupSize,
+  segments,
+  parserWarnings,
+  clientOverride = null
+}) {
+  const ai = clientOverride || getClient();
+  const responseJsonSchema = buildGeminiJsonSchema();
+
+  let lastError = null;
+  let sawRateLimit = false;
+  let maxRetryAfterSec = 5;
+
+  for (const model of config.models) {
+    let validationRetryNote = '';
+    let includeThinkingConfig = true;
+    const maxAttempts = 2;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const prompt = buildUserPrompt({
+          mode,
+          title,
+          channel,
+          totalDurationSec,
+          targetSections,
+          groupSize,
+          segments,
+          retryNote: validationRetryNote
+        });
+
+        // Gemini 3.6+ / 3.8 Flash deprecate temperature/top_p/top_k — do not send them.
+        // maxOutputTokens covers both thinking tokens and visible JSON output.
+        const genConfig = {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseJsonSchema,
+          maxOutputTokens: config.geminiMaxOutputTokens
+        };
+        if (includeThinkingConfig) {
+          genConfig.thinkingConfig = {
+            thinkingLevel: config.geminiThinkingLevel
+          };
+        }
+
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: genConfig
+          }),
+          config.aiTimeoutMs
+        );
+
+        const finishReason = response?.candidates?.[0]?.finishReason;
+        if (finishReason === 'MAX_TOKENS') {
+          throw new GroundingError('Model output was truncated at the token limit. Reduce target sections or split the transcript.');
+        }
+        if (finishReason === 'SAFETY' || finishReason === 'RECITATION') {
+          throw new GroundingError(`Model stopped early (${finishReason}).`);
+        }
+
+        const rawOutput = stripJsonFence(response?.text);
+        if (!rawOutput) {
+          throw new GroundingError('Model returned an empty response.');
+        }
+
+        let parsedJson;
+        try {
+          parsedJson = JSON.parse(rawOutput);
+        } catch {
+          throw new GroundingError('Model output was not valid JSON.');
+        }
+
+        const zodResult = StrictAiCourseSchema.safeParse(parsedJson);
+        if (!zodResult.success) {
+          const issues = zodResult.error.issues
+            .slice(0, 4)
+            .map((i) => `${i.path.join('.') || 'root'}: ${i.message}`)
+            .join('; ');
+          throw new GroundingError(`Schema validation failed (${issues}).`);
+        }
+
+        const grounded = groundAiCourse(zodResult.data, segments, {
+          mode,
+          totalDurationSec,
+          initialWarnings: parserWarnings
+        });
+
+        return {
+          modelUsed: model,
+          analysisMode: mode,
+          sourceSegmentCount: segments.length,
+          ...grounded
+        };
+      } catch (err) {
+        if (err instanceof GroundingError) {
+          lastError = err;
+          if (attempt < maxAttempts) {
+            validationRetryNote = `${err.message} Return only valid segment IDs from the provided list and verbatim anchorQuote strings.`;
+            continue;
+          }
+          console.warn(`[Chapterly AI] Grounding failed on ${model}: ${redactSecrets(err.message)}`);
+          break;
+        }
+
+        const info = classifyGeminiError(err);
+        lastError = err;
+
+        if (info.kind === 'thinking_unsupported' && includeThinkingConfig && attempt < maxAttempts) {
+          includeThinkingConfig = false;
+          console.warn(`[Chapterly AI] Model "${model}" rejected thinkingConfig; retrying without it.`);
+          continue;
+        }
+
+        if (info.kind === 'billing') {
+          console.error('[Chapterly AI] Billing/balance error returned by Gemini API.');
+          throw new ServiceError(
+            402,
+            'GEMINI_BILLING_REQUIRED',
+            'Gemini API project billing or prepaid balance needs attention in Google AI Studio.'
+          );
+        }
+
+        if (info.kind === 'auth') {
+          console.error('[Chapterly AI] Authentication/key restriction error from Gemini API.');
+          throw new ServiceError(
+            502,
+            'GEMINI_AUTH_ERROR',
+            'The server Gemini API key was rejected. Confirm GEMINI_API_KEY is valid, active, and restricted to the Gemini API.'
+          );
+        }
+
+        if (info.kind === 'model_unavailable') {
+          console.warn(`[Chapterly AI] Model "${model}" unavailable (404/deprecated). Switching to fallback.`);
+          break;
+        }
+
+        if (info.kind === 'rate_limit') {
+          sawRateLimit = true;
+          maxRetryAfterSec = Math.max(maxRetryAfterSec, info.retryAfterSec);
+          if (attempt < maxAttempts && info.retryAfterSec <= 8) {
+            const waitMs = info.retryAfterSec * 1000 + Math.floor(Math.random() * 400);
+            console.warn(`[Chapterly AI] Rate limited on ${model}; retrying in ${waitMs}ms.`);
+            await sleep(waitMs);
+            continue;
+          }
+          console.warn(`[Chapterly AI] Rate limited on ${model}; trying fallback model.`);
+          break;
+        }
+
+        if (info.kind === 'transient') {
+          if (attempt < maxAttempts) {
+            const waitMs = 1200 * attempt + Math.floor(Math.random() * 500);
+            console.warn(`[Chapterly AI] Transient error on ${model}; retrying in ${waitMs}ms.`);
+            await sleep(waitMs);
+            continue;
+          }
+          console.warn(`[Chapterly AI] Model "${model}" timed out or unavailable; trying fallback.`);
+          break;
+        }
+
+        console.error(`[Chapterly AI] Unexpected error on ${model}: ${redactSecrets(err?.name || 'Error')}`);
+        break;
+      }
+    }
+  }
+
+  if (lastError instanceof GroundingError) {
+    throw new ServiceError(
+      422,
+      'INVALID_AI_OUTPUT',
+      'Gemini could not produce a verified, source-grounded course outline. Try cleaner timestamped text or use the local parser.'
+    );
+  }
+
+  if (sawRateLimit) {
+    throw new ServiceError(
+      429,
+      'RATE_LIMITED',
+      'Gemini API rate limit or quota reached. Wait briefly or use the local parser.',
+      { retryAfterSec: maxRetryAfterSec }
+    );
+  }
+
+  throw new ServiceError(
+    503,
+    'AI_UNAVAILABLE',
+    'No configured Gemini model is currently reachable. Use the local chapters/transcript parser or retry shortly.'
+  );
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/grounding.js (6,511 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import { formatTime } from './sourceParser.js';
+
+export class GroundingError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'GroundingError';
+  }
+}
+
+function normalizeForMatch(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function quoteMatchesSource(anchorQuote, sourceSliceText) {
+  const normQuote = normalizeForMatch(anchorQuote);
+  if (!normQuote) return false;
+  const normSource = normalizeForMatch(sourceSliceText);
+  if (normSource.includes(normQuote)) return true;
+
+  const quoteTokens = normQuote.split(' ').filter((w) => w.length >= 2);
+  if (quoteTokens.length === 0) return false;
+  const sourceSet = new Set(normSource.split(' '));
+  const matched = quoteTokens.filter((t) => sourceSet.has(t)).length;
+  return matched / quoteTokens.length >= 0.75;
+}
+
+export function groundAiCourse(aiData, segments, { mode, totalDurationSec = null, initialWarnings = [] }) {
+  if (!segments.length) {
+    throw new GroundingError('No verified source segments available for grounding.');
+  }
+
+  const warnings = [...initialWarnings];
+  const segmentIndex = new Map(segments.map((seg, idx) => [seg.id, idx]));
+  const moduleSummaryMap = new Map(aiData.modules.map((m) => [m.name.toLowerCase(), m]));
+
+  const groundedCandidates = [];
+  let badIdCount = 0;
+  let unverifiedQuoteCount = 0;
+
+  for (const rawLesson of aiData.lessons) {
+    const startIdx = segmentIndex.get(rawLesson.startSegmentId);
+    const endIdx = segmentIndex.get(rawLesson.endSegmentId);
+
+    if (startIdx === undefined || endIdx === undefined || endIdx < startIdx) {
+      badIdCount++;
+      continue;
+    }
+
+    const startSeg = segments[startIdx];
+    if (totalDurationSec && startSeg.startSec >= totalDurationSec) {
+      warnings.push(`Dropped lesson "${rawLesson.title}" because start time exceeds video duration.`);
+      continue;
+    }
+
+    const sliceText = segments
+      .slice(startIdx, endIdx + 1)
+      .map((s) => s.text)
+      .join(' ');
+
+    let verifiedQuote = rawLesson.anchorQuote || null;
+    if (mode === 'transcript') {
+      if (!rawLesson.anchorQuote || !quoteMatchesSource(rawLesson.anchorQuote, sliceText)) {
+        unverifiedQuoteCount++;
+        verifiedQuote = null;
+      }
+    } else if (rawLesson.anchorQuote && !quoteMatchesSource(rawLesson.anchorQuote, sliceText)) {
+      verifiedQuote = null;
+    }
+
+    groundedCandidates.push({
+      title: rawLesson.title,
+      module: rawLesson.moduleName,
+      startSec: startSeg.startSec,
+      startSegmentId: startSeg.id,
+      endSegmentId: segments[endIdx].id,
+      description: rawLesson.description,
+      objective: rawLesson.objective,
+      anchorQuote: verifiedQuote,
+      keyTopics: rawLesson.keyTopics,
+      sourceRef: `${startSeg.id} (${formatTime(startSeg.startSec)})`
+    });
+  }
+
+  if (groundedCandidates.length === 0) {
+    throw new GroundingError('AI returned no lessons referencing valid source segment IDs.');
+  }
+
+  if (badIdCount > aiData.lessons.length * 0.35) {
+    throw new GroundingError(`Too many lessons (${badIdCount}/${aiData.lessons.length}) referenced invalid segment IDs.`);
+  }
+
+  if (mode === 'transcript' && unverifiedQuoteCount > groundedCandidates.length * 0.5) {
+    throw new GroundingError(
+      `Grounding check failed: ${unverifiedQuoteCount}/${groundedCandidates.length} lessons had unverified transcript quotes.`
+    );
+  }
+
+  if (badIdCount > 0) {
+    warnings.push(`Excluded ${badIdCount} lesson(s) that referenced non-existent source segment IDs.`);
+  }
+  if (unverifiedQuoteCount > 0) {
+    warnings.push(`Removed ${unverifiedQuoteCount} unverified quote snippet(s) that did not match the source text closely enough.`);
+  }
+
+  groundedCandidates.sort((a, b) => a.startSec - b.startSec);
+  const lessons = [];
+  for (const cand of groundedCandidates) {
+    const prev = lessons[lessons.length - 1];
+    if (prev && prev.startSec === cand.startSec) {
+      warnings.push(`Merged duplicate start timestamp at ${formatTime(cand.startSec)} ("${cand.title}").`);
+      continue;
+    }
+    lessons.push(cand);
+  }
+
+  const lastSeg = segments[segments.length - 1];
+  const finalizedLessons = lessons.map((lesson, idx) => {
+    const next = lessons[idx + 1];
+    let endSec = null;
+    let endTimeVerified = true;
+
+    if (next) {
+      endSec = next.startSec;
+    } else if (totalDurationSec && totalDurationSec > lesson.startSec) {
+      endSec = totalDurationSec;
+    } else if (lastSeg.endSec !== null && lastSeg.endSec > lesson.startSec) {
+      endSec = lastSeg.endSec;
+      endTimeVerified = false;
+      warnings.push('Video total duration was not provided; final lesson end time reflects the last caption cue.');
+    } else if (lastSeg.startSec > lesson.startSec) {
+      endSec = lastSeg.startSec;
+      endTimeVerified = false;
+      warnings.push('Video total duration was not provided; final lesson end time reflects the last timestamped line.');
+    } else {
+      endSec = null;
+      endTimeVerified = false;
+      warnings.push('Video total duration was not provided; enter total duration to compute the final lesson length.');
+    }
+
+    return {
+      id: `ai-${Date.now()}-${idx + 1}`,
+      order: idx + 1,
+      module: lesson.module,
+      title: lesson.title,
+      startSec: lesson.startSec,
+      endSec,
+      durationSec: endSec !== null ? Math.max(1, endSec - lesson.startSec) : null,
+      endTimeVerified,
+      description: lesson.description,
+      objective: lesson.objective,
+      anchorQuote: lesson.anchorQuote,
+      keyTopics: lesson.keyTopics,
+      sourceSegmentIds: [lesson.startSegmentId, lesson.endSegmentId],
+      sourceRef: lesson.sourceRef
+    };
+  });
+
+  const moduleBuckets = new Map();
+  for (const lesson of finalizedLessons) {
+    if (!moduleBuckets.has(lesson.module)) {
+      const meta = moduleSummaryMap.get(lesson.module.toLowerCase());
+      moduleBuckets.set(lesson.module, {
+        name: lesson.module,
+        summary: meta ? meta.summary : `Covers ${lesson.title} and related concepts.`,
+        lessonIds: []
+      });
+    }
+    moduleBuckets.get(lesson.module).lessonIds.push(lesson.id);
+  }
+
+  const modules = Array.from(moduleBuckets.values()).map((m, i) => ({
+    id: `mod-${i + 1}`,
+    order: i + 1,
+    name: m.name,
+    summary: m.summary,
+    lessonCount: m.lessonIds.length,
+    lessonIds: m.lessonIds
+  }));
+
+  return {
+    modules,
+    lessons: finalizedLessons,
+    warnings: Array.from(new Set(warnings))
+  };
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/rateLimiter.js (1,210 bytes)
+--------------------------------------------------------------------------------
+```javascript
+export function createRateLimiter({ maxRequests, windowMs, code = 'RATE_LIMITED', messagePrefix = 'Too many requests.' }) {
+  const hits = new Map();
+
+  const cleanup = setInterval(() => {
+    const cutoff = Date.now() - windowMs;
+    for (const [key, timestamps] of hits.entries()) {
+      const active = timestamps.filter((t) => t > cutoff);
+      if (active.length === 0) hits.delete(key);
+      else hits.set(key, active);
+    }
+  }, Math.min(windowMs, 300000));
+
+  if (typeof cleanup.unref === 'function') cleanup.unref();
+
+  return function rateLimitMiddleware(req, res, next) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const cutoff = now - windowMs;
+    const recent = (hits.get(ip) || []).filter((t) => t > cutoff);
+
+    if (recent.length >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
+      res.set('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        code,
+        message: `${messagePrefix} Please retry in ${retryAfterSec}s.`,
+        retryAfterSec
+      });
+    }
+
+    recent.push(now);
+    hits.set(ip, recent);
+    next();
+  };
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/schema.js (6,556 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import { z } from 'zod';
+
+function isSafeHttpUrl(val) {
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export const GenerateCourseRequestSchema = z
+  .object({
+    mode: z.enum(['transcript', 'chapters']),
+    rawText: z
+      .string()
+      .trim()
+      .min(10, 'Paste timestamped source text (at least 10 characters).')
+      .max(300000, 'Input exceeds 300,000 characters.'),
+    videoId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9_-]{11}$/, 'Invalid YouTube video ID.')
+      .optional(),
+    title: z.string().trim().max(220).optional().default(''),
+    channel: z.string().trim().max(140).optional().default(''),
+    totalDurationSec: z.number().int().positive().max(172800).nullable().optional().default(null),
+    targetSections: z.number().int().min(2).max(30).optional().default(6),
+    groupSize: z.number().int().min(2).max(20).optional().default(5)
+  })
+  .strict();
+
+export const RegisterSchema = z
+  .object({
+    email: z.string().trim().email('Enter a valid email address.').max(180),
+    password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+    displayName: z.string().trim().min(1, 'Enter a display name.').max(80)
+  })
+  .strict();
+
+export const LoginSchema = z
+  .object({
+    email: z.string().trim().email('Enter a valid email address.').max(180),
+    password: z.string().min(1, 'Enter your password.').max(128)
+  })
+  .strict();
+
+const SafeUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(isSafeHttpUrl, 'Resource URLs must start with http:// or https://.');
+
+const NoteSchema = z.object({
+  sec: z.number().finite().min(0).max(172800),
+  text: z.string().trim().min(1).max(4000),
+  isKey: z.boolean().optional().default(false)
+});
+
+const ResourceSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  url: SafeUrlSchema
+});
+
+const LessonSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  module: z.string().trim().min(1).max(160).optional().default('Module 1'),
+  title: z.string().trim().min(1).max(220),
+  startSec: z.number().finite().min(0).max(172800),
+  endSec: z.number().finite().min(0).max(172800).nullable().optional().default(null),
+  durationSec: z.number().finite().min(0).max(172800).nullable().optional().default(null),
+  endTimeVerified: z.boolean().optional().default(false),
+  description: z.string().max(2000).optional().default(''),
+  objective: z.string().max(1000).optional().default(''),
+  anchorQuote: z.string().max(500).optional().default(''),
+  keyTopics: z.array(z.string().max(80)).max(12).optional().default([]),
+  sourceRef: z.string().max(120).optional().default(''),
+  completed: z.boolean().optional().default(false),
+  bookmarked: z.boolean().optional().default(false),
+  notes: z.array(NoteSchema).max(500).optional().default([]),
+  resources: z.array(ResourceSchema).max(100).optional().default([]),
+  scratchpad: z.string().max(50000).optional().default('')
+});
+
+const CourseSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  videoId: z.string().trim().regex(/^[a-zA-Z0-9_-]{11}$/, 'Invalid YouTube video ID.'),
+  title: z.string().trim().min(1).max(260),
+  channel: z.string().trim().max(160).optional().default('YouTube'),
+  totalDurationSec: z.number().finite().min(0).max(172800).optional().default(0),
+  lastAccessedAt: z.number().finite().min(0).optional(),
+  lastLessonId: z.string().max(100).optional().default(''),
+  lastPositionSec: z.number().finite().min(0).max(172800).optional().default(0),
+  archived: z.boolean().optional().default(false),
+  lessons: z.array(LessonSchema).min(1).max(400)
+});
+
+export const WorkspaceSyncSchema = z.object({
+  expectedRevision: z.number().int().min(0).nullable().optional().default(null),
+  force: z.boolean().optional().default(false),
+  profileName: z.string().trim().min(1).max(80).optional().default('Learner'),
+  streakDays: z.number().int().min(1).max(10000).optional().default(1),
+  lastStudyDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'lastStudyDate must be YYYY-MM-DD.'),
+  totalStudyMinutes: z.number().int().min(0).max(1000000).optional().default(0),
+  activeCourseId: z.string().max(100).optional().default(''),
+  activeLessonId: z.string().max(100).optional().default(''),
+  theme: z.enum(['light', 'dark']).optional().default('light'),
+  ambientOn: z.boolean().optional().default(true),
+  autoTrack: z.boolean().optional().default(true),
+  playbackRate: z.number().min(0.5).max(3).optional().default(1),
+  courses: z.array(CourseSchema).max(200)
+});
+
+export const StudySessionSchema = z
+  .object({
+    courseId: z.string().trim().max(100).optional().nullable().default(null),
+    lessonId: z.string().trim().max(100).optional().nullable().default(null),
+    durationSec: z.number().int().min(10).max(14400),
+    source: z.enum(['youtube_player']).optional().default('youtube_player')
+  })
+  .strict();
+
+/**
+ * Subset-safe schema converted via Zod v4 z.toJSONSchema() for Gemini responseJsonSchema.
+ */
+const GeminiWireSchema = z.object({
+  modules: z.array(
+    z.object({
+      name: z.string(),
+      summary: z.string()
+    })
+  ),
+  lessons: z.array(
+    z.object({
+      title: z.string(),
+      moduleName: z.string(),
+      startSegmentId: z.string(),
+      endSegmentId: z.string(),
+      description: z.string(),
+      objective: z.string(),
+      anchorQuote: z.string(),
+      keyTopics: z.array(z.string())
+    })
+  )
+});
+
+export function buildGeminiJsonSchema() {
+  const schema = z.toJSONSchema(GeminiWireSchema);
+  const { $schema, ...cleanSchema } = schema;
+  return cleanSchema;
+}
+
+export const StrictAiCourseSchema = z
+  .object({
+    modules: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().min(2).max(120),
+            summary: z.string().trim().min(2).max(400)
+          })
+          .strict()
+      )
+      .min(1)
+      .max(25),
+    lessons: z
+      .array(
+        z
+          .object({
+            title: z.string().trim().min(2).max(140),
+            moduleName: z.string().trim().min(2).max(120),
+            startSegmentId: z.string().trim().regex(/^[CS]\d{3,}$/),
+            endSegmentId: z.string().trim().regex(/^[CS]\d{3,}$/),
+            description: z.string().trim().min(2).max(500),
+            objective: z.string().trim().min(2).max(320),
+            anchorQuote: z.string().trim().max(260),
+            keyTopics: z.array(z.string().trim().min(1).max(60)).max(6)
+          })
+          .strict()
+      )
+      .min(1)
+      .max(60)
+  })
+  .strict();
+```
+
+--------------------------------------------------------------------------------
+FILE: src/server.js (15,743 bytes)
+--------------------------------------------------------------------------------
+```javascript
+import 'dotenv/config';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { config, hasGeminiKey, redactSecrets } from './config.js';
+import { openDatabase } from './db.js';
+import {
+  hashPassword,
+  verifyPassword,
+  createSessionToken,
+  hashSessionToken,
+  setSessionCookie,
+  clearSessionCookie,
+  createAuthMiddleware
+} from './auth.js';
+import { createRateLimiter } from './rateLimiter.js';
+import {
+  GenerateCourseRequestSchema,
+  RegisterSchema,
+  LoginSchema,
+  WorkspaceSyncSchema,
+  StudySessionSchema
+} from './schema.js';
+import { parseSourceText } from './sourceParser.js';
+import { generateGroundedCourse, ServiceError } from './geminiService.js';
+import { fetchYouTubeMetadata } from './youtubeService.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicDir = path.join(__dirname, '..', 'public');
+
+export function createApp({ dbPath = config.dbPath, clientOverride = null, metadataFetchImpl = undefined } = {}) {
+  const db = openDatabase(dbPath);
+  const { attachSession, requireAuth } = createAuthMiddleware(db);
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+
+  // Security headers compatible with YouTube embeds (requires strict-origin-when-cross-origin!) and frontend CDNs
+  app.use(
+    helmet({
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://cdn.tailwindcss.com',
+            'https://cdn.jsdelivr.net',
+            'https://unpkg.com',
+            'https://www.youtube.com',
+            'https://s.ytimg.com'
+          ],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', 'https://img.youtube.com', 'https://yt3.ggpht.com'],
+          frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+          // Browser is intentionally blocked from contacting generativelanguage.googleapis.com directly
+          connectSrc: ["'self'", 'https://noembed.com'],
+          mediaSrc: ["'self'", 'blob:'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'self'"],
+          formAction: ["'self'"]
+        }
+      }
+    })
+  );
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || config.allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(new Error('Origin not allowed by CORS'));
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+    })
+  );
+
+  app.use(express.json({ limit: '5mb' }));
+
+  app.use((err, _req, res, next) => {
+    if (err && err.type === 'entity.parse.failed') {
+      return res.status(400).json({ ok: false, code: 'INVALID_JSON', message: 'Malformed JSON request body.' });
+    }
+    if (err && err.type === 'entity.too.large') {
+      return res.status(413).json({ ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Request payload exceeds 5 MB limit.' });
+    }
+    if (err && err.message === 'Origin not allowed by CORS') {
+      return res.status(403).json({ ok: false, code: 'CORS_DENIED', message: 'Cross-origin request blocked.' });
+    }
+    next(err);
+  });
+
+  app.use(attachSession);
+
+  const aiRateLimiter = createRateLimiter({
+    maxRequests: config.rateLimitMax,
+    windowMs: config.rateLimitWindowMs,
+    code: 'RATE_LIMITED',
+    messagePrefix: 'Too many course generation requests.'
+  });
+
+  const authRateLimiter = createRateLimiter({
+    maxRequests: config.authRateLimitMax,
+    windowMs: config.authRateLimitWindowMs,
+    code: 'AUTH_RATE_LIMITED',
+    messagePrefix: 'Too many authentication attempts.'
+  });
+
+  // ============================================================
+  // HEALTH (preserves existing endpoint contract + DB/Auth status)
+  // ============================================================
+  app.get('/api/health', (_req, res) => {
+    let dbHealthy = false;
+    try {
+      dbHealthy = db.health();
+    } catch {
+      dbHealthy = false;
+    }
+    res.json({
+      ok: dbHealthy,
+      aiConfigured: hasGeminiKey() || Boolean(clientOverride),
+      primaryModel: config.models[0],
+      fallbackModels: config.models.slice(1),
+      dbStatus: dbHealthy ? 'connected' : 'error',
+      authEnabled: true
+    });
+  });
+
+  // ============================================================
+  // YOUTUBE METADATA PROXY (SSRF-safe, validates 11-char videoId)
+  // ============================================================
+  app.get('/api/youtube/metadata', async (req, res) => {
+    const rawUrl = String(req.query.url || req.query.v || '').trim();
+    if (!rawUrl) {
+      return res.status(400).json({
+        ok: false,
+        code: 'MISSING_URL',
+        message: 'Provide a YouTube URL or 11-character video ID.'
+      });
+    }
+    try {
+      const metadata = await fetchYouTubeMetadata(rawUrl, { fetchImpl: metadataFetchImpl || fetch });
+      return res.json({ ok: true, metadata });
+    } catch (err) {
+      return res.status(err.status || 502).json({
+        ok: false,
+        code: err.code || 'METADATA_UNAVAILABLE',
+        message: err.message || 'Unable to fetch video metadata.'
+      });
+    }
+  });
+
+  // ============================================================
+  // AUTHENTICATION (Email/Password + opaque DB-backed HttpOnly cookie)
+  // ============================================================
+  app.post('/api/auth/register', authRateLimiter, (req, res) => {
+    const parsed = RegisterSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_REQUEST',
+        message: parsed.error.issues[0]?.message || 'Invalid registration fields.'
+      });
+    }
+    const { email, password, displayName } = parsed.data;
+    if (db.getUserByEmail(email)) {
+      return res.status(409).json({
+        ok: false,
+        code: 'EMAIL_EXISTS',
+        message: 'An account with this email already exists. Try signing in instead.'
+      });
+    }
+    try {
+      const userId = `usr_${crypto.randomUUID()}`;
+      const passwordHash = hashPassword(password);
+      const user = db.createUser({ id: userId, email, displayName, passwordHash });
+
+      const token = createSessionToken();
+      db.createSession({
+        tokenHash: hashSessionToken(token),
+        userId: user.id,
+        expiresAt: Date.now() + config.sessionTtlDays * 86400000
+      });
+      setSessionCookie(req, res, token);
+
+      const workspace = db.getWorkspace(user.id);
+      return res.status(201).json({ ok: true, user, workspace });
+    } catch (err) {
+      console.error('[Chapterly Auth] Register error:', redactSecrets(err?.message || err));
+      return res.status(500).json({ ok: false, code: 'AUTH_ERROR', message: 'Could not create account.' });
+    }
+  });
+
+  app.post('/api/auth/login', authRateLimiter, (req, res) => {
+    const parsed = LoginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_REQUEST',
+        message: parsed.error.issues[0]?.message || 'Invalid sign-in fields.'
+      });
+    }
+    const { email, password } = parsed.data;
+    const record = db.getUserByEmail(email);
+    if (!record || !verifyPassword(password, record.passwordHash)) {
+      return res.status(401).json({
+        ok: false,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Incorrect email or password.'
+      });
+    }
+    const token = createSessionToken();
+    db.createSession({
+      tokenHash: hashSessionToken(token),
+      userId: record.id,
+      expiresAt: Date.now() + config.sessionTtlDays * 86400000
+    });
+    setSessionCookie(req, res, token);
+
+    const user = {
+      id: record.id,
+      email: record.email,
+      displayName: record.displayName,
+      role: record.role
+    };
+    const workspace = db.getWorkspace(record.id);
+    return res.json({ ok: true, user, workspace });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    if (req.sessionTokenHash) {
+      db.deleteSession(req.sessionTokenHash);
+    }
+    clearSessionCookie(req, res);
+    return res.json({ ok: true });
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    if (!req.user) {
+      return res.json({ ok: true, authenticated: false, user: null });
+    }
+    return res.json({ ok: true, authenticated: true, user: req.user });
+  });
+
+  // ============================================================
+  // WORKSPACE PERSISTENCE (Scoped strictly to authenticated user.id)
+  // ============================================================
+  app.get('/api/workspace', requireAuth, (req, res) => {
+    const workspace = db.getWorkspace(req.user.id);
+    const studySummary = db.getStudySummary(req.user.id, 7);
+    return res.json({ ok: true, workspace, studySummary });
+  });
+
+  app.put('/api/workspace', requireAuth, (req, res) => {
+    const parsed = WorkspaceSyncSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_WORKSPACE',
+        message: parsed.error.issues[0]?.message || 'Invalid workspace payload.',
+        details: parsed.error.issues.slice(0, 5).map((i) => ({
+          field: i.path.join('.'),
+          issue: i.message
+        }))
+      });
+    }
+
+    const result = db.replaceWorkspace(req.user.id, parsed.data, {
+      expectedRevision: parsed.data.expectedRevision,
+      force: parsed.data.force
+    });
+
+    if (result.conflict) {
+      return res.status(409).json({
+        ok: false,
+        code: 'REVISION_CONFLICT',
+        message: 'Your workspace was updated on another device or tab.',
+        currentRevision: result.currentRevision,
+        serverWorkspace: db.getWorkspace(req.user.id)
+      });
+    }
+
+    return res.json({
+      ok: true,
+      revision: result.revision,
+      updatedAt: result.updatedAt
+    });
+  });
+
+  app.delete('/api/courses/:id', requireAuth, (req, res) => {
+    const courseId = String(req.params.id || '').trim();
+    if (!courseId || courseId.length > 100) {
+      return res.status(400).json({ ok: false, code: 'INVALID_COURSE_ID', message: 'Invalid course ID.' });
+    }
+    const result = db.deleteCourse(req.user.id, courseId);
+    if (!result.deleted) {
+      return res.status(404).json({ ok: false, code: 'COURSE_NOT_FOUND', message: 'Course not found.' });
+    }
+    return res.json({ ok: true, ...result });
+  });
+
+  app.post('/api/study-sessions', requireAuth, (req, res) => {
+    const parsed = StudySessionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_SESSION',
+        message: parsed.error.issues[0]?.message || 'Invalid study session.'
+      });
+    }
+    const recorded = db.recordStudySession({
+      id: `ss_${crypto.randomUUID()}`,
+      userId: req.user.id,
+      ...parsed.data
+    });
+    return res.status(201).json({ ok: true, session: recorded });
+  });
+
+  app.get('/api/ai/history', requireAuth, (req, res) => {
+    const logs = db.getRecentAiLogs(req.user.id, 15);
+    return res.json({ ok: true, logs });
+  });
+
+  // ============================================================
+  // GEMINI COURSE GENERATION (preserves existing endpoint contract)
+  // ============================================================
+  app.post('/api/course/generate', aiRateLimiter, async (req, res) => {
+    const startedAt = Date.now();
+    const parsedBody = GenerateCourseRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_REQUEST',
+        message: parsedBody.error.issues[0]?.message || 'Invalid course generation request.',
+        details: parsedBody.error.issues.slice(0, 5).map((i) => ({
+          field: i.path.join('.'),
+          issue: i.message
+        }))
+      });
+    }
+
+    const input = parsedBody.data;
+    const { segments, warnings } = parseSourceText(input.rawText, input.mode, input.totalDurationSec);
+
+    if (segments.length === 0) {
+      return res.status(400).json({
+        ok: false,
+        code: 'NO_TIMESTAMPS_FOUND',
+        message:
+          input.mode === 'transcript'
+            ? 'No valid timestamps found in the transcript. Paste YouTube "Show transcript" text, SRT/VTT captions, or lines starting with MM:SS.'
+            : 'No valid chapter timestamps found. Each chapter line needs a timestamp like 0:00, 12:45, or 1:05:30.'
+      });
+    }
+
+    try {
+      const result = await generateGroundedCourse({
+        ...input,
+        segments,
+        parserWarnings: warnings,
+        clientOverride
+      });
+
+      db.logAiGeneration({
+        id: `ai_${crypto.randomUUID()}`,
+        userId: req.user?.id || null,
+        mode: input.mode,
+        modelUsed: result.modelUsed,
+        status: 'ok',
+        segmentCount: segments.length,
+        lessonCount: result.lessons.length,
+        latencyMs: Date.now() - startedAt
+      });
+
+      return res.json({ ok: true, ...result });
+    } catch (err) {
+      const errorCode = err instanceof ServiceError ? err.code : 'INTERNAL_ERROR';
+      db.logAiGeneration({
+        id: `ai_${crypto.randomUUID()}`,
+        userId: req.user?.id || null,
+        mode: input.mode,
+        modelUsed: null,
+        status: 'error',
+        segmentCount: segments.length,
+        lessonCount: 0,
+        latencyMs: Date.now() - startedAt,
+        errorCode
+      });
+
+      if (err instanceof ServiceError) {
+        if (err.extra?.retryAfterSec) res.set('Retry-After', String(err.extra.retryAfterSec));
+        return res.status(err.status).json({
+          ok: false,
+          code: err.code,
+          message: err.message,
+          ...(err.extra?.retryAfterSec ? { retryAfterSec: err.extra.retryAfterSec } : {})
+        });
+      }
+
+      console.error('[Chapterly Server] Unhandled error:', redactSecrets(err?.name || 'Error'));
+      return res.status(500).json({
+        ok: false,
+        code: 'INTERNAL_ERROR',
+        message: 'Unexpected server error while generating course.'
+      });
+    }
+  });
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'API endpoint not found.' });
+  });
+
+  app.use(express.static(publicDir, { extensions: ['html'] }));
+
+  return { app, db };
+}
+
+// Start server only when executed directly (allows integration tests to import createApp)
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isEntrypoint) {
+  const { app, db } = createApp();
+  const server = app.listen(config.port, () => {
+    console.log(`Chapterly server listening at http://localhost:${config.port}`);
+    console.log(`Database ready: ${db.path}`);
+    console.log(`GEMINI_API_KEY configured: ${hasGeminiKey() ? 'Yes' : 'No (AI endpoint returns 503 until configured)'}`);
+  });
+
+  const shutdown = (signal) => {
+    console.log(`Received ${signal}; shutting down Chapterly cleanly...`);
+    server.close(() => {
+      try {
+        db.close();
+      } catch {}
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+```
+
+--------------------------------------------------------------------------------
+FILE: src/sourceParser.js (6,022 bytes)
+--------------------------------------------------------------------------------
+```javascript
+export function parseTimestampToken(token) {
+  const cleaned = String(token || '')
+    .trim()
+    .replace(/,/g, '.')
+    .split('.')[0];
+  if (!cleaned) return null;
+  const parts = cleaned.split(':').map((n) => Number.parseInt(n, 10));
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  if (parts.length === 2) {
+    const [m, s] = parts;
+    if (s >= 60) return null;
+    return m * 60 + s;
+  }
+  if (parts.length === 3) {
+    const [h, m, s] = parts;
+    if (m >= 60 || s >= 60) return null;
+    return h * 3600 + m * 60 + s;
+  }
+  return null;
+}
+
+export function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+    : `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+function cleanText(str) {
+  return String(str || '').replace(/\s+/g, ' ').trim();
+}
+
+function parseSrtOrVtt(lines) {
+  const rangeRe =
+    /^(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)/;
+  const entries = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(rangeRe);
+    if (!m) continue;
+    const startSec = parseTimestampToken(m[1]);
+    const endSec = parseTimestampToken(m[2]);
+    if (startSec === null) continue;
+    const textParts = [];
+    let j = i + 1;
+    while (j < lines.length && lines[j] !== '' && !rangeRe.test(lines[j])) {
+      if (!/^\d+$/.test(lines[j])) {
+        textParts.push(lines[j].replace(/<[^>]+>/g, ''));
+      }
+      j++;
+    }
+    const text = cleanText(textParts.join(' '));
+    if (text) {
+      entries.push({
+        startSec,
+        endSec: endSec !== null && endSec >= startSec ? endSec : null,
+        text
+      });
+    }
+    i = j - 1;
+  }
+  return entries;
+}
+
+function parseTranscriptEntries(rawText) {
+  const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim());
+  if (rawLines.some((l) => l.includes('-->'))) {
+    return parseSrtOrVtt(rawLines);
+  }
+
+  const lines = rawLines.filter(Boolean);
+  const tsOnlyRe = /^(?:\(|\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\)|\])?$/;
+  const inlineTsRe = /^(?:\(|\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\)|\])?\s*(?:[-\u2013\u2014:|]\s*)?(.+)$/;
+  const entries = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const mOnly = lines[i].match(tsOnlyRe);
+    if (mOnly) {
+      const startSec = parseTimestampToken(mOnly[1]);
+      if (startSec === null) continue;
+      const chunk = [];
+      let j = i + 1;
+      while (j < lines.length && !tsOnlyRe.test(lines[j]) && !inlineTsRe.test(lines[j])) {
+        chunk.push(lines[j]);
+        j++;
+      }
+      const text = cleanText(chunk.join(' '));
+      if (text) entries.push({ startSec, endSec: null, text });
+      i = j - 1;
+      continue;
+    }
+
+    const mInline = lines[i].match(inlineTsRe);
+    if (mInline) {
+      const startSec = parseTimestampToken(mInline[1]);
+      const text = cleanText(mInline[2]);
+      if (startSec !== null && text) entries.push({ startSec, endSec: null, text });
+    }
+  }
+  return entries;
+}
+
+function parseChapterEntries(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  const tsRe = /(?:\(|\[)?(\d{1,2}:\d{2}(?::\d{2})?)(?:\)|\])?/;
+  const entries = [];
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(tsRe);
+    if (!m) continue;
+    const startSec = parseTimestampToken(m[1]);
+    if (startSec === null) continue;
+    const text = cleanText(
+      line
+        .replace(m[0], '')
+        .replace(/^[\s\-\u2013\u2014:|•·\d.)]+/, '')
+        .replace(/[\s\-\u2013\u2014:|]+$/, '')
+    );
+    if (text) entries.push({ startSec, endSec: null, text });
+  }
+  return entries;
+}
+
+function comp
+Preview shows the beginning of the file. Download it to see the rest.
+Structuring compressed deployment prompt data
