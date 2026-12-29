@@ -1,6 +1,6 @@
 Chapterly LMS
 
-Live Demo: chapterly-1.ai.studio (LMS Dashboard: chaterlp-lms.ai.studio)
+Live Demo: chapterly-lms.ai.studio (LMS Dashboard: chaterlp-lms.ai.studio)
 
 Chapterly LMS is an AI-powered Learning Management System that combines the structured organization of Google Classroom with the natural flow of watching YouTube. Built with Google AI Studio and the Gemini API, it transforms YouTube links, chapters, and transcripts into structured, trackable courses complete with a distraction-free study player, offline-first persistence, and built-in focus tools.
 
@@ -38,7 +38,7 @@ Tech Stack & Architecture
 
 AI Engine: Google Gemini API (backend-proxied via GEMINI_API_KEY)
 
-Platform: Google AI Studio (https://chapterly-1.ai.studio/)
+Platform: Google AI Studio (https://chapterly-lms.ai.studio/)
 
 UI System: Material Design 3 with multi-theme switching
 
@@ -78,16 +78,4 @@ Contributing
 
 Contributions, issues, and feature requests are welcome!
 
-Fork the repository.
 
-Create a feature branch: git checkout -b feature/your-feature-name
-
-Commit your changes: git commit -m "Add your feature description"
-
-Push to the branch: git push origin feature/your-feature-name
-
-Open a Pull Request.
-
-License
-
-This project is open for learning and personal portfolio showcase. You can license it under the MIT License by adding a LICENSE file to the repository.
