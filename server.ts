@@ -1091,8 +1091,10 @@ async function startServer() {
         const resp = await fetch(imgUrl, { signal: controller.signal });
         clearTimeout(timer);
         if (!resp.ok) continue;
+        const contentType = resp.headers.get('content-type') || '';
+        if (!contentType.toLowerCase().startsWith('image/')) continue;
         const buf = Buffer.from(await resp.arrayBuffer());
-        res.setHeader('Content-Type', resp.headers.get('content-type') || 'image/jpeg');
+        res.setHeader('Content-Type', contentType);
         res.setHeader('Cache-Control', 'public, max-age=86400');
         return res.send(buf);
       } catch {
